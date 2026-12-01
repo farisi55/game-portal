@@ -4,16 +4,17 @@
 // Exercises the full player journey against a REAL wrangler dev server and
 // a REAL Chromium browser (Playwright):
 //
-//   Catalog (/) → click game card → /play/{id}/{slug} → Play Now →
+//   Catalog (/) → click game card → /game?id={id} → Play Now →
 //   iframe game → score a new record → ViralShare modal (confetti +
 //   share text) → score bridged to PWA high-score → share → close.
 //
 // Also guards the share/SEO surface at the HTTP level:
-//   - /play/{id}/{slug} is server-rendered: unique <title>, meta description,
+//   - /game?id={id} is server-rendered: unique <title>, meta description,
 //     canonical, Open Graph tags, JSON-LD VideoGame, and visible body copy.
 //   - /share/{id} serves OG tags.
-//   - /game?id={id} and /game.html?id={id} 301 to /play/{id}/{slug} in a
-//     single hop; missing/unknown ids are 404s (no indexable thin shells).
+//   - /play/{id}/{slug} and /game.html?id={id} 301 to /game?id={id} in a
+//     single hop; missing/unknown ids are 404s; retired gm-/gp- ids are 410s
+//     (no indexable thin shells).
 //
 // Determinism strategy:
 //   - The external games feed is stubbed at the network layer (Playwright
@@ -74,10 +75,10 @@ const FAKE_REMOTE_GAMES = [
   },
 ];
 
-const GAME_URL_PATTERN = /\/play\/local-kicau-mania\/kicau-mania$/;
-// Catalog cards link directly to the canonical /play/<id>/<slug> form
+const GAME_URL_PATTERN = /\/game\?id=local-kicau-mania$/;
+// Catalog cards link directly to the canonical /game?id={id} form
 // (buildPlayUrl in js/utils.js), so no redirect hop is involved.
-const KICAU_CARD_SELECTOR = '#game-grid .game-card__link[href*="/play/local-kicau-mania/"]';
+const KICAU_CARD_SELECTOR = '#game-grid .game-card__link[href*="/game?id=local-kicau-mania"]';
 const GAME_FRAME_URL_FRAGMENT = '/games/kicau-mania/index.html';
 
 // One wrangler dev server for the whole suite.
@@ -121,7 +122,7 @@ async function waitForGameFrame(page) {
         // form so the assertion is robust to how the asset server canonicalizes.
         frame = page.frames().find((f) => {
           const u = f.url();
-          return u.includes('/games/kicau-mania') && !u.includes('/play/');
+          return u.includes('/games/kicau-mania') && !u.includes('/game?');
         }) || null;
         return Boolean(frame);
       },
@@ -172,15 +173,15 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       await expect(kicauCard).toHaveCount(1, { timeout: 30_000 });
       await expect(kicauCard).toHaveAttribute('href', GAME_URL_PATTERN);
       await expect(page.locator('#game-grid .game-card')).toHaveCount(
-        // 6 LOCAL_GAMES (client config, incl. local-moba) + 3 stubbed remote games
-        9,
+        // 7 LOCAL_GAMES (client config, incl. local-moba) + 3 stubbed remote games
+        10,
       );
 
-      // ---- Step 2: Player page (/play/{id}/{slug}) -------------------------
+      // ---- Step 2: Player page (/game?id={id}) -----------------------------
       await kicauCard.click();
-      // The card already points at the canonical play URL, so navigation is
-      // direct (no /game?id= redirect hop and no query string).
-      await expect(page).toHaveURL(/\/play\/local-kicau-mania\/kicau-mania$/, { timeout: 30_000 });
+      // The card already points at the canonical game URL, so navigation is
+      // direct (no redirect hop and no extra query params).
+      await expect(page).toHaveURL(/\/game\?id=local-kicau-mania$/, { timeout: 30_000 });
 
       // Title resolves to the game's real name (not the generic "Game").
       await expect(page.locator('#game-title')).toHaveText('Kicau Mania');
@@ -191,7 +192,7 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       await expect(page.locator('#game-seo-content')).toContainText('Tentang Kicau Mania');
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
-        'https://gimboot.com/play/local-kicau-mania/kicau-mania',
+        'https://gimboot.com/game?id=local-kicau-mania',
       );
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
         'content',
@@ -257,7 +258,7 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
 
       const shareText = await gameFrame.evaluate(() => navigator.clipboard.readText());
       expect(shareText).toContain('skor 5'); // score interpolated into copy
-      expect(shareText).toContain('/play/local-kicau-mania/kicau-mania'); // canonical deep link
+      expect(shareText).toContain('/game?id=local-kicau-mania'); // canonical deep link
 
       // ---- Step 8: Close modal → back to the game --------------------------
       await frame.locator('#viral-close-btn').click();
@@ -288,7 +289,7 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
     }
   });
 
-  test('legacy /game?id= route still 301s to /play/{id}/{slug} in one hop', async () => {
+  test('canonical /game?id= route renders 200 without a redirect hop', async () => {
     const browser = await chromium.launch();
     const context = await browser.newContext({ ignoreHTTPSErrors: true });
 
@@ -296,8 +297,30 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       const res = await context.request.get(`${baseUrl}/game?id=local-kicau-mania`, {
         maxRedirects: 0,
       });
+      expect(res.status()).toBe(200);
+      const body = await res.text();
+      expect(body).toContain(
+        '<link rel="canonical" href="https://gimboot.com/game?id=local-kicau-mania">',
+      );
+      expect(body).toContain('Tentang Kicau Mania');
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test('legacy /play/{id}/{slug} route 301s to /game?id= in one hop', async () => {
+    const browser = await chromium.launch();
+    const context = await browser.newContext({ ignoreHTTPSErrors: true });
+
+    try {
+      const res = await context.request.get(
+        `${baseUrl}/play/local-kicau-mania/kicau-mania?utm_source=e2e`,
+        { maxRedirects: 0 },
+      );
       expect(res.status()).toBe(301);
-      expect(res.headers()['location']).toContain('/play/local-kicau-mania/');
+      const location = new URL(res.headers()['location']);
+      expect(location.pathname).toBe('/game');
+      expect(location.searchParams.get('id')).toBe('local-kicau-mania');
     } finally {
       await browser.close();
     }
@@ -318,13 +341,15 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       expect(htmlNoId.status()).toBe(301);
       expect(new URL(htmlNoId.headers()['location']).pathname).toBe('/');
 
-      // /game.html?id= goes straight to /play — no /game.html -> /game hop.
+      // /game.html?id= goes straight to /game?id= — no /game.html -> /game hop.
       const htmlId = await context.request.get(
         `${baseUrl}/game.html?id=local-kicau-mania&title=Ignored`,
         { maxRedirects: 0 },
       );
       expect(htmlId.status()).toBe(301);
-      expect(htmlId.headers()['location']).toContain('/play/local-kicau-mania/kicau-mania');
+      const htmlLocation = new URL(htmlId.headers()['location']);
+      expect(htmlLocation.pathname).toBe('/game');
+      expect(htmlLocation.searchParams.get('id')).toBe('local-kicau-mania');
       expect(htmlId.headers()['location']).not.toContain('title=');
 
       // Following the redirect resolves to a single, canonical 200 page.
@@ -332,7 +357,17 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
         `${baseUrl}/game.html?id=local-kicau-mania`,
       );
       expect(followed.status()).toBe(200);
-      expect(new URL(followed.url()).pathname).toBe('/play/local-kicau-mania/kicau-mania');
+      const followedUrl = new URL(followed.url());
+      expect(followedUrl.pathname).toBe('/game');
+      expect(followedUrl.searchParams.get('id')).toBe('local-kicau-mania');
+
+      // Retired third-party ids are gone (410), not a soft 404 or thin shell.
+      const retired = await context.request.get(`${baseUrl}/game?id=gm-88448`, {
+        maxRedirects: 0,
+      });
+      expect(retired.status()).toBe(410);
+      expect(retired.headers()['x-robots-tag']).toContain('noindex');
+      expect(await retired.text()).toContain('href="/game?id=local-kicau-mania"');
     } finally {
       await browser.close();
     }

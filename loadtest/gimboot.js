@@ -18,7 +18,8 @@
 //                                `cold_cache_window_duration` (first 6s).
 //
 // Routes under test — every dynamic route in src/index.js:
-//   /api/games, /api/search, /share/:id, /play/:id/:slug, /game, /sitemap.xml
+//   /api/games, /api/search, /share/:id, /game?id=:id, /play/:id/:slug,
+//   /sitemap.xml
 // /api/health is deliberately NOT load-tested: it does no I/O by design and is
 // used by loadtest/run.mjs as the pre-stage readiness probe instead.
 //
@@ -105,8 +106,8 @@ const ROUTES = [
   { name: 'api_games', path: '/api/games', kind: 'json', weight: 35, feedDependent: true },
   { name: 'api_search', path: '/api/search?q=racing', kind: 'json', weight: 15, feedDependent: true },
   { name: 'share', path: '/share/local-kicau-mania', kind: 'html', weight: 12, feedDependent: true },
-  { name: 'play', path: '/play/local-kicau-mania/kicau-mania', kind: 'html', weight: 28, feedDependent: true },
-  { name: 'legacy_game', path: '/game?id=local-kicau-mania', kind: 'redirect', weight: 5, feedDependent: false },
+  { name: 'game', path: '/game?id=local-kicau-mania', kind: 'html', weight: 28, feedDependent: false },
+  { name: 'legacy_play', path: '/play/local-kicau-mania/kicau-mania', kind: 'redirect', weight: 5, feedDependent: false },
   { name: 'sitemap', path: '/sitemap.xml', kind: 'xml', weight: 5, feedDependent: true },
 ];
 

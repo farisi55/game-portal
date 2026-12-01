@@ -1,8 +1,7 @@
-const CACHE_NAME = 'gimboot-portal-v7';
+const CACHE_NAME = 'gimboot-portal-v8';
 // Only real, stable documents/assets belong here. `/game` is intentionally
-// absent: it is a legacy redirect that now depends on a catalog lookup and
-// 404s without a valid ?id=, so precaching it would poison the shell with an
-// error page.
+// absent: it is server-rendered per game and can return 404/410 depending on
+// the id, so precaching it would poison the shell with an error page.
 const APP_SHELL = [
   '/',
   '/manifest.json',
@@ -55,7 +54,7 @@ self.addEventListener('fetch', (event) => {
       fetch(request).catch(async () => {
         // Game pages are server-rendered per game and intentionally not
         // precached. Offline, fall back to the catalog shell — never to a
-        // cached legacy /game redirect or an empty response.
+        // cached /game?id= page or an empty response.
         const fallback = await caches.match('/');
         return fallback || new Response('Offline', { status: 503 });
       })

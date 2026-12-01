@@ -2,14 +2,15 @@ import { CONFIG } from './config.js';
 import { buildPlayUrl, isAllowedEmbedUrl, readSessionGames, fetchGameCatalog } from './utils.js';
 import { saveRecent, toggleFavorite, isFavorite } from './state.js';
 
-// The canonical player route is /play/{id}/{slug}. The Worker resolves the
+// The canonical player route is /game?id={id}. The Worker resolves the
 // catalog and injects the game as meta tags, so this script never trusts
-// query-string game data or an arbitrary ?url= value. Legacy /game and
-// /game.html requests are 301-redirected server-side before they reach here.
+// arbitrary query-string game data (title/url/thumb) or an arbitrary ?url=
+// value. Legacy /play, /game.html, and parameter-bloated /game URLs are
+// 301-redirected server-side before they reach here.
 const ssrGameId = readMetaContent('gimboot-play-id');
 const ssrGame = readServerGame();
-const pathGameId = readPlayIdFromPathname(window.location.pathname);
-const gameId = ssrGameId || pathGameId;
+const queryGameId = readGameIdFromQuery(window.location.search);
+const gameId = ssrGameId || queryGameId;
 
 let embedUrl = '';
 let title = 'Game';
@@ -48,7 +49,7 @@ async function init() {
         // fallback lookup must search the full catalog window.
         games = await fetchGameCatalog(CONFIG.GAMES_API_ENDPOINT, CONFIG.MAX_GAME_COUNT * 2, CONFIG.LOCAL_GAMES);
       } catch (err) {
-        console.error('Failed to resolve game for /play/ route:', err);
+        console.error('Failed to resolve game for /game?id= route:', err);
         games = CONFIG.LOCAL_GAMES;
       }
 
@@ -83,9 +84,9 @@ async function init() {
     }
   }
 
-  // /play gets its <title> from the Worker's server-side renderer. Don't
-  // clobber those SEO strings here; these assignments only update the visible
-  // player heading and category badge.
+  // The Worker's server-side renderer owns the <title> and meta tags for
+  // /game?id=. Don't clobber those SEO strings here; these assignments only
+  // update the visible player heading and category badge.
   els.title.textContent = title;
   els.category.textContent = category;
 
@@ -126,11 +127,9 @@ function loadGame() {
   els.placeholder.hidden = true;
 }
 
-function readPlayIdFromPathname(pathname) {
-  const segments = String(pathname || '').split('/').filter(Boolean);
-  if (segments[0] !== 'play' || !segments[1]) return null;
+function readGameIdFromQuery(search) {
   try {
-    return decodeURIComponent(segments[1]);
+    return new URLSearchParams(search).get('id')?.trim() || null;
   } catch {
     return null;
   }
@@ -337,7 +336,8 @@ async function loadRelatedGames() {
 function createRelatedCardElement(relatedGame) {
   const link = document.createElement('a');
   // Related games are internal links: always target the canonical
-  // /play/{id}/{slug} form so crawlers never discover /game?id= duplicates.
+  // /game?id={id} form so crawlers never discover /play or parameter-bloated
+  // duplicates.
   link.href = buildPlayUrl(relatedGame);
   link.className = 'game-card game-card--compact';
 

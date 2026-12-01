@@ -379,11 +379,11 @@ function appendSearchOnlineButton() {
 }
 
 function createCardElement(game) {
-  // Link every card to the canonical /play/{id}/{slug} URL. The old
-  // /game?id=&title=&url= form remains supported for legacy links, but it
-  // must never be the internal link target: Google then crawls thousands of
-  // duplicate query-string URLs and reports "Duplicate without user-selected
-  // canonical" (GSC 2026-11-12).
+  // Link every card to the one canonical /game?id={id} URL. Metadata query
+  // params (title/url/thumb/category/w/h) and /play/{id}/{slug} are never
+  // internal link targets: Google would otherwise crawl duplicate
+  // query-string/path spellings and report "Duplicate without user-selected
+  // canonical" (GSC 2026-11-12 / 2026-12-01).
   const playUrl = buildPlayUrl(game);
   const sourceBadge = game.source
     ? createTextElement('span', 'game-card__source', game.source)

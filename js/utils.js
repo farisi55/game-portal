@@ -39,16 +39,15 @@ export function slugify(text) {
 }
 
 /**
- * Builds the canonical, SEO-friendly URL for a game: /play/{id}/{slug}.
- * Only the {id} segment is actually read on the way back in (see player.js
- * and src/index.js) — the slug exists purely so the URL itself is
- * descriptive for search engines and people sharing links; it's never
- * parsed for lookup, so it can never go stale in a way that breaks anything.
+ * Builds the one canonical game URL: /game?id={id}.
+ *
+ * The id is the only lookup key the Worker reads. There is no slug, no
+ * `.html` suffix, and no metadata in the query string — that keeps every
+ * share/canonical link on exactly one indexable URL form and avoids the
+ * redirect/duplicate patterns reported in Search Console.
  */
 export function buildPlayUrl(game) {
-  const id = encodeURIComponent(game.id ?? '');
-  const slug = encodeURIComponent(slugify(game.title));
-  return `/play/${id}/${slug}`;
+  return `/game?id=${encodeURIComponent(game.id ?? '')}`;
 }
 
 /**

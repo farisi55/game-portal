@@ -48,7 +48,7 @@ const READINESS_PATH = '/api/health';
 const WARMUP_PATHS = [
   '/api/games',
   '/api/search?q=racing',
-  '/game',
+  '/game?id=local-kicau-mania',
   '/sitemap.xml',
   '/play/local-kicau-mania/kicau-mania',
   '/share/local-kicau-mania',
