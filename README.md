@@ -16,10 +16,10 @@ Live in production at **https://gimboot.com** (Cloudflare Worker `games`, custom
 
 ## Features
 
-- **Aggregated catalog** — hundreds of games from GameMonetize + GamePix, merged server-side with the six first-party titles and cached at the edge (~30 min); `/api/games` supports `page`/`limit` pagination, `/api/search` does hybrid server-side search
-- **Programmatic SEO** — every game gets a real, crawlable `/play/{id}/{slug}` URL with a server-injected title, meta description, Open Graph/Twitter tags, and canonical link (stream-transformed via Cloudflare's HTMLRewriter — no hand-written pages)
-- **Canonical URL hygiene** — legacy `/game.html?id=X` and `/game?id=X` 301 straight to `/play/{id}/{slug}` in a single hop; HTTP→HTTPS and `/index.html` normalization are also single-hop; `/sitemap.xml` emits only canonical HTTPS URLs (fixed per Google Search Console)
-- **Dynamic sitemap** — `/sitemap.xml` lists every game's `/play/` URL, generated live from the merged catalog and pointed to by `robots.txt`
+- **Aggregated catalog** — hundreds of games from GameMonetize + GamePix, merged server-side with the seven first-party titles and cached at the edge (~30 min); `/api/games` supports `page`/`limit` pagination, `/api/search` does hybrid server-side search
+- **Programmatic SEO** — every game gets a real, crawlable `/game?id={id}` URL with a server-injected title, meta description, Open Graph/Twitter tags, and canonical link (stream-transformed via Cloudflare's HTMLRewriter — no hand-written pages)
+- **Canonical URL hygiene** — legacy `/play/{id}/{slug}` and `/game.html?id=X` 301 straight to `/game?id={id}` in a single hop; HTTP→HTTPS and `/index.html` normalization are also single-hop; `/sitemap.xml` emits only canonical HTTPS URLs (fixed per Google Search Console)
+- **Dynamic sitemap** — `/sitemap.xml` lists every game's canonical `/game?id={id}` URL, generated live from the merged catalog and pointed to by `robots.txt`
 - **Emulator Browser** — self-hosted [EmulatorJS](https://github.com/EmulatorJS/emulatorjs) v4.2.3 at `/emulator`, supporting all 35 systems (NES through PS1/PSP), with ROM & BIOS 100% client-side (see below)
 - **PWA** — installable to the home screen (manifest + service worker), with an offline app shell and stale-while-revalidate caching
 - **Viral sharing** — confetti + Web Share API when a player beats their high score, clipboard-copy fallback, and an OG-tagged `/share/{id}` page for the link itself
@@ -31,14 +31,14 @@ Live in production at **https://gimboot.com** (Cloudflare Worker `games`, custom
 Browser
   ├─ GET /                          → index.html   (catalog: grid, search, category tabs)
   ├─ GET /emulator                  → emulator/index.html  (EmulatorJS shell, 35 systems)
-  ├─ GET /play/{id}/{slug}          → src/index.js  (SEO landing page, see below)
-  ├─ GET /game.html?id=X | /game?id=X
-  │                                 → src/index.js  (single 301 → /play/{id}/{slug}; /game
-  │                                    without id still serves the query-param game shell)
-  ├─ GET /share/{id}                → src/index.js  (OG-tagged share page)
+  ├─ GET /game?id={id}             → src/index.js  (server-rendered SEO player page; canonical)
+  ├─ GET /play/{id}/{slug}         → 301 → /game?id={id}  (legacy, one hop)
+  ├─ GET /game.html?id={id}        → 301 → /game?id={id}  (legacy, one hop)
+  ├─ GET /game (no id / unknown)   → 404 (branded, noindex); retired gm-/gp- id → 410 Gone
+  ├─ GET /share/{id}               → src/index.js  (OG-tagged share page for a specific score)
   ├─ GET /api/games, /api/search, /api/health
   │                                 → src/index.js  (Cloudflare Worker, rate-limited)
-  ├─ GET /sitemap.xml               → src/index.js  (every /play/ URL, for crawlers)
+  ├─ GET /sitemap.xml              → src/index.js  (every /game?id= URL, for crawlers)
   │                                       │
   │                                       ├─ fetch → gamemonetize.com/feed.php  (parsed from RSS/XML)
   │                                       ├─ fetch → feeds.gamepix.com/v2/json  (already JSON)
@@ -51,21 +51,23 @@ Browser
   └─ <iframe src="/emulator/runtime.html">              (emulator runtime, postMessage handshake)
 ```
 
-Every response — static or dynamic — passes through the Worker first (`run_worker_first = ["/*"]` in `wrangler.toml`), so one nonce-based Content-Security-Policy can be applied consistently to everything. The one scoped exception: `/emulator/*` paths get a path-specific CSP relaxation plus COOP/COEP headers (needed for `SharedArrayBuffer`), because EmulatorJS requires `blob:` and `unsafe-eval` — catalog/play/game pages keep the strict policy. The static `_headers` file is kept only as a fallback for the rare case the Worker doesn't run.
+Every response — static or dynamic — passes through the Worker first (`run_worker_first = ["/*"]` in `wrangler.toml`), so one nonce-based Content-Security-Policy can be applied consistently to everything. The one scoped exception: `/emulator/*` paths get a path-specific CSP relaxation plus COOP/COEP headers (needed for `SharedArrayBuffer`), because EmulatorJS requires `blob:` and `unsafe-eval` — catalog/game pages keep the strict policy. The static `_headers` file is kept only as a fallback for the rare case the Worker doesn't run.
 
-## Programmatic SEO: `/play/{id}/{slug}`
+## Programmatic SEO: `/game?id={id}`
 
-Every game gets its own real, crawlable URL — e.g. `gimboot.com/play/gp-O6650/moto-x3m` — without hand-writing a single page.
+Every game gets its own real, crawlable URL — e.g. `gimboot.com/game?id=gp-O6650` — without hand-writing a single page. `{id}` is the only parameter; metadata (`title`, `url`, `thumb`, `category`, `w`, `h`) is never accepted from the query string.
 
-`src/index.js` fetches the existing `game.html` asset as-is, then transforms it in place with Cloudflare's native **HTMLRewriter** (a streaming HTML parser, not string splicing) before the response reaches a browser or crawler: `<title>`, `<meta name="description">`, Open Graph/Twitter Card tags, and a `<link rel="canonical">` are all set per-game, plus a small set of escaped `meta` tags carrying the resolved game data so `js/player.js` can load the right game without another lookup.
+`src/index.js` resolves the id server-side, fetches the existing (noindex) `game.html` shell through the asset binding, then transforms it in place with Cloudflare's native **HTMLRewriter** (a streaming HTML parser, not string splicing) before the response reaches a browser or crawler: `<title>`, `<meta name="description">`, Open Graph/Twitter Card tags, a single absolute `<link rel="canonical">`, JSON-LD `VideoGame`, visible Indonesian “About / How to play / Features” copy, and links to related `/game?id={id}` pages are all generated per game. A small set of escaped `meta` tags also carries the resolved game data so `js/player.js` can load the right game without another lookup.
 
-Only the `{id}` segment is ever read — `{slug}` exists purely so the URL reads well for search engines and people sharing links. `js/utils.js`'s `buildPlayUrl()`/`slugify()` generate these URLs client-side; `src/index.js` keeps an intentionally-duplicated `slugify()` that produces byte-identical output, so a game's canonical URL is consistent everywhere it's linked from.
+`/play/{id}/{slug}` and `/game.html?id={id}` are **legacy URLs only**. The Worker issues exactly one 301 to the canonical `/game?id={id}` URL; any extra query parameter on `/game` is stripped by the same single 301. Missing/unknown IDs are real 404s, retired third-party IDs (`gm-*`/`gp-*` no longer in the feed) return **410 Gone** with `noindex, follow` and links to active games, and a feed outage returns 503 so a valid game is never deindexed. There is deliberately no redirect chain.
 
-`/sitemap.xml` lists every current game's `/play/` URL plus the homepage, generated live from the same merged catalog — worth submitting to Google Search Console / Bing Webmaster Tools so pages get discovered without waiting on the client-rendered grid to be crawled.
+`js/utils.js`'s `buildPlayUrl()` generates the canonical form client-side, and `games/shared/ui-share.js` uses the same `https://gimboot.com/game?id={id}` form for score shares.
 
-One thing to know if you touch routing: because `/play/{id}/{slug}` sits two path segments deep and `/` sits at zero, a relative asset path like `href="css/style.css"` resolves differently at each depth. Every asset reference in `index.html`, `game.html`, `js/config.js`, and `js/pwa.js`'s service-worker registration uses a root-relative path (`/css/style.css`) instead, so the same markup works identically regardless of URL depth.
+`/sitemap.xml` lists the homepage plus every current game's canonical `/game?id={id}` URL — no `/play` URLs, no `.html` URLs, and no extra parameters — generated live from the same merged catalog, worth submitting to Google Search Console / Bing Webmaster Tools so pages get discovered without waiting on the client-rendered grid to be crawled.
 
-Canonicalization is enforced single-hop (a past Google Search Console finding — no redirect chains): HTTP→HTTPS, `/index.html`→`/`, and legacy `/game.html?id=X`/`/game?id=X`→`/play/{id}/{slug}` each produce exactly one 301, and `/sitemap.xml` emits only canonical HTTPS URLs.
+One thing to know if you touch routing: every asset reference in `index.html`, `game.html`, `js/config.js`, and `js/pwa.js`'s service-worker registration uses a root-relative path (`/css/style.css`) rather than a relative one, so the same markup works identically on the root and on game URLs (including legacy paths at different depths).
+
+Canonicalization is enforced single-hop (a past Google Search Console finding — no redirect chains): HTTP→HTTPS, `/index.html`→`/`, and legacy `/play/{id}/{slug}`/`/game.html?id=X`→`/game?id={id}` each produce exactly one 301, and `/sitemap.xml` emits only canonical HTTPS URLs.
 
 ## Emulator Browser: `/emulator`
 
@@ -118,15 +120,17 @@ directory = "."
 run_worker_first = ["/*"]
 ```
 
-`npx wrangler deploy` is the correct command; `wrangler pages deploy` does not apply to this configuration. CI/CD is **Cloudflare Workers Builds** (auto-deploy on push/merge to production; preview builds exist but are not enabled for branch pushes — the manual preview path is in the runbook). An old `functions/` directory (Pages-Functions-style copies of the Worker logic) was deleted in `changelog.md` Task #002 — it was never invoked under this deploy model; `src/index.js` is the single source of backend truth.
+`npx wrangler deploy` is the correct command; `wrangler pages deploy` does not apply to this configuration. CI/CD is **Cloudflare Workers Builds** (auto-deploy on push/merge to production; preview builds exist but are not enabled for branch pushes — the manual preview path is in the runbook). The old Pages-Functions-style copies (`functions/api/games.js`, `functions/api/search.js`, `functions/share/[id].js`) were deleted in `changelog.md` Task #002; the only remaining file under `functions/` is `game.js`, the HTMLRewriter/SEO renderer bundled into the Worker. `src/index.js` is the single source of backend truth.
 
 ## Project structure
 
 ```
 gimboot/
 ├── index.html                   Catalog landing page — grid, search, category tabs
-├── game.html                    Query-param player shell (legacy; /game?id= & /game.html?id= 301 → /play)
-├── manifest.json                PWA manifest — "Gimboot", pixel icons, wide screenshot
+├── game.html                    Noindex shell template for /game?id=; direct legacy requests 301/404/410 via the Worker
+├── 404.html                     Branded noindex 404 document (served by the Worker, no canonical injected)
+├── _redirects                   Static-hosting fallback only (`/index.html` → `/`); the Worker owns all other redirects
+├── manifest.json                PWA manifest — name "Gimboot", pixel icons
 ├── sw.js                        Service worker — offline app shell + stale-while-revalidate
 ├── favicon.svg                  Official favicon — wired into index.html/game.html
 ├── icon-192.png / icon-512.png  Raster icons for home-screen install (incl. maskable)
@@ -166,7 +170,9 @@ gimboot/
 ├── src/
 │   ├── index.js                   Worker — all routes, security headers, rate limiting, redirects
 │   └── index.test.js              Worker unit tests (routes, escaping, redirects, handlers)
-├── e2e/                           Playwright flows (catalog→play, emulator upload flow)
+├── functions/
+│   └── game.js                    HTMLRewriter SEO renderer + canonical helpers (bundled into the Worker)
+├── e2e/                           Playwright flows (catalog→game, emulator upload flow)
 ├── loadtest/                      k6 suites (smoke, capacity, cache-cold herd) + RESULTS.md
 └── docs/                          api.yaml (OpenAPI 3.1), deployment-runbook.md, manual-qa-checklist.md
 ```
@@ -178,11 +184,11 @@ Per-game high scores live inside each `games/{slug}/game.js`, not in `js/state.j
 No secrets are currently required; `.gitignore` already excludes `.env`, `*.pem`, `*.key`, `*.p12`, and `secrets/` — add any future secret (e.g. a GameMonetize site ID) as a Cloudflare environment variable, never to source.
 
 - **Turning on GameMonetize monetization** — paste your real snippet from the GameMonetize dashboard into `ads.txt`, replacing the placeholder line, then redeploy. GameMonetize checks `https://<your-domain>/ads.txt` at the root.
-- **SEO title/description template** — `handlePlayRoute()` in `src/index.js` (`seoTitle` / `seoDescription`).
+- **SEO title/description template** — `buildGameSeo()` in `functions/game.js` (title, meta description, visible “About / How to play / Features” copy, JSON-LD).
 - **GameMonetize catalog size** — `js/config.js` → `DEFAULT_GAME_COUNT` (server-side clamp: `MAX_GAME_COUNT` = 200).
 - **GamePix page size / site ID** — `GAMEPIX_PAGINATION` / `GAMEPIX_DEFAULT_SID` at the top of `src/index.js`. Worth double-checking against your GamePix dashboard — `ads.txt` currently has two different GamePix property IDs in its comments.
 - **Ad script loading** — `js/ad-loader.js` wraps external ad scripts with a 3s timeout so they can never block game rendering; swap `DEFAULT_TIMEOUT_MS` there if needed.
-- **Adding another first-party game** — drop it under `games/<name>/`, then add an entry to **both** `LOCAL_GAMES` in `js/config.js` (client) and `LOCAL_GAMES` in `src/index.js` (server — needed for its `/play/`, `/share/`, and sitemap entries to work). The two lists are intentionally duplicated rather than shared, since the Worker and the browser's ES modules don't go through a build step together — keep them in sync by hand.
+- **Adding another first-party game** — drop it under `games/<name>/`, then add an entry to **both** `LOCAL_GAMES` in `js/config.js` (client) and `LOCAL_GAMES` in `src/index.js` (server — needed for its `/game?id=`, `/share/`, and sitemap entries to work). The two lists are intentionally duplicated rather than shared, since the Worker and the browser's ES modules don't go through a build step together — keep them in sync by hand.
 - **Emulator ROM size caps** — per-system map in `emulator/emulator-ui.js` + `emulator/runtime.html` (default 128 MB; PS1 999 MB; PSP 2 GB).
 - **Colors & typography** — CSS custom properties at the top of `css/style.css`.
 
@@ -205,20 +211,20 @@ Pawzle Maze is a first-party, static HTML5 maze puzzle hosted in `games/pawzle-m
 ## Security notes
 
 - **Embed allowlist** — `isAllowedEmbedUrl()` in `js/utils.js` only allows (a) absolute `https://` URLs on the GameMonetize/GamePix allowlist, or (b) a same-origin path under `/games/`.
-- **Output escaping** — every value injected into `/share/:id`, `/play/:id/:slug`, and `/game`'s HTML/meta output is escaped (`escapeHtmlAttr`/`escapeJsonLd` in `src/index.js`) before it reaches the response — covered by unit tests (`changelog.md` Task #010).
-- **CSP** — nonce + `strict-dynamic`, no `unsafe-inline`/`unsafe-eval` on catalog/play pages. The only relaxation is path-scoped to `/emulator/*` (`blob:`, `unsafe-eval`, CDN version check) plus COOP/COEP for `SharedArrayBuffer` — required by EmulatorJS.
+- **Output escaping** — every value injected into `/share/:id` and the server-rendered `/game?id={id}` HTML/meta output is escaped (`escapeHtmlAttr`/`escapeJsonLd` in `functions/game.js`) before it reaches the response. `HTMLRewriter` attribute values are escaped explicitly because `setAttribute()` does not entity-encode them in workerd — covered by unit tests (`changelog.md` Task #010).
+- **CSP** — nonce + `strict-dynamic`, no `unsafe-inline`/`unsafe-eval` on catalog/game pages. The only relaxation is path-scoped to `/emulator/*` (`blob:`, `unsafe-eval`, CDN version check) plus COOP/COEP for `SharedArrayBuffer` — required by EmulatorJS.
 - **Rate limiting** — in-Worker, 100 requests/minute/IP on the API routes (`src/index.js`, `RATE_LIMIT_MAX`).
 - **CORS** — `/api/games` and `/api/search` return `Access-Control-Allow-Origin: *`. This is an intentional, accepted policy for these two endpoints since they're public, read-only, and carry no sensitive or authenticated data — the project's CORS policy was revised to allow this rather than narrowing the header. Wildcard CORS should still be avoided on any future endpoint that requires authentication or writes state.
 - **Security scanning** — periodic external scans (pentest-tools.com) with a documented per-item disposition policy; latest scan: 0 critical/high/medium, 2 accepted low (platform fingerprint). See `knowledge.md` §8.
 - **Dependencies** — all npm dependencies are dev-only; production ships zero npm code. `npm audit --audit-level=high` is part of the build gate.
+- **Secrets** — `.gitignore` excludes `.env`, `*.pem`, `*.key`, `*.p12`, and `secrets/`; add any future secret as a Cloudflare environment variable, never to source.
 
 ## Testing
 
-- **Unit** — Vitest (`npm test`): Worker routes, redirects, and escaping in `src/index.test.js`, plus `js/` suites for utils, state, catalog, and the ad loader (~170 tests).
-- **E2E** — Playwright (`npm run test:e2e`): catalog→play flow (`e2e/full-flow.test.js`) and the emulator upload flow (`e2e/emulator-flow.test.js`).
+- **Unit** — Vitest (`npm test`): Worker routes, redirects, and escaping in `src/index.test.js`, plus `js/` suites for utils, state, catalog, and the ad loader (**201 tests**, including SSR/canonical/JSON-LD coverage for `/game?id=`, the `/play` → `/game` redirect, and the 410/404 retirement contract).
+- **E2E** — Playwright (`npm run test:e2e`): catalog→game flow (`e2e/full-flow.test.js`) and the emulator upload flow (`e2e/emulator-flow.test.js`).
 - **Load** — k6 suites under `loadtest/` (smoke, 1,000-VU capacity, cache-cold herd); latest results in `loadtest/RESULTS.md`.
 - **Gates** — `npm run build` = lint + unit tests + high/critical CVE scan; a Husky pre-commit hook enforces checks locally. Manual QA for the Canvas games uses `docs/manual-qa-checklist.md`.
-  At the time of the Moba DOTA integration (Task #031), 170 unit tests passed, including the Worker canonical URL for `local-moba`. The source repository separately uses `npm run build` for TypeScript checking and its Vite production build.
 
 ## Roadmap
 

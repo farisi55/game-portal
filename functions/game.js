@@ -11,13 +11,17 @@
 // HTMLRewriter transformation so the edge-rendering logic stays in the file
 // the SEO task asked for and still runs in production.
 //
-// WHY THE CANONICAL IS /play/{id}/{slug}
-// --------------------------------------
-// The repo already migrated every internal game link, the sitemap, the share
-// flow, and GSC remediation to path-based /play URLs. Making /game?id={id}
-// the canonical would reintroduce exactly the query-string duplicates this
-// task is trying to remove. /game and /game.html are therefore single-hop
-// 301s to the canonical /play URL. This renderer runs on that canonical page.
+// CANONICAL URL CONTRACT
+// ----------------------
+// There is exactly ONE canonical game URL form:
+//
+//     https://gimboot.com/game?id={id}
+//
+// No `.html`, no slug path, no `title`/`url`/`thumb`/`category`/`w`/`h`
+// parameters. `/game.html?...` and `/play/:id/*` are single-hop 301s to that
+// form, and any extra query parameter on `/game` is stripped by a single 301
+// before this renderer runs. Keeping one query key (`id`) is what makes the
+// URLs stable and deduplicates cleanly in Google Search Console.
 // ============================================================================
 
 export const SITE_NAME = 'Gimboot';
@@ -26,6 +30,7 @@ export const SITE_ROOT = `${SITE_ORIGIN}/`;
 
 const META_DESCRIPTION_MAX = 158;
 const BODY_DESCRIPTION_MAX = 700;
+const RELATED_GAMES_LIMIT = 8;
 
 const ENTITY_MAP = {
   amp: '&',
@@ -113,11 +118,11 @@ export function escapeJsonLd(obj) {
     .replace(/&/g, '\\u0026');
 }
 
-/** Absolute /play path for a game. This is the only canonical game URL form. */
-export function gameCanonicalPath(game) {
-  const id = encodeURIComponent(String(game?.id ?? ''));
-  const slug = slugify(game?.title);
-  return `/play/${id}/${slug}`;
+/** Canonical path for a game (or a bare game id): `/game?id={id}`. */
+export function gameCanonicalPath(gameOrId) {
+  const rawId =
+    gameOrId && typeof gameOrId === 'object' ? gameOrId.id : gameOrId;
+  return `/game?id=${encodeURIComponent(String(rawId ?? ''))}`;
 }
 
 /** Absolute canonical URL for a game. */
@@ -158,16 +163,23 @@ export function safeImageUrl(maybeRelative, origin = SITE_ORIGIN) {
  *
  * @param {Response} assetResponse Raw `game.html` response from env.ASSETS.
  * @param {object} game Normalized game record from the catalog.
- * @param {{ origin?: string, siteName?: string }} [options]
+ * @param {{
+ *   origin?: string,
+ *   siteName?: string,
+ *   relatedGames?: object[]
+ * }} [options]
  * @returns {Response}
  */
 export function renderGamePage(assetResponse, game, options = {}) {
   const origin = options.origin || SITE_ORIGIN;
   const siteName = options.siteName || SITE_NAME;
+  const relatedGames = Array.isArray(options.relatedGames)
+    ? options.relatedGames
+    : [];
   const canonicalUrl = gameCanonicalUrl(game, origin);
-  const seo = buildGameSeo(game, { origin, siteName, canonicalUrl });
+  const seo = buildGameSeo(game, { siteName, canonicalUrl });
   const headExtra = buildHeadExtra(game, seo, { origin, siteName });
-  const bodyHtml = buildBodySection(game, seo, { siteName });
+  const bodyHtml = buildBodySection(game, seo, { siteName, relatedGames });
 
   return new HTMLRewriter()
     .on('html', new SetAttribute('lang', 'id'))
@@ -187,7 +199,7 @@ export function renderGamePage(assetResponse, game, options = {}) {
     .transform(assetResponse);
 }
 
-function buildGameSeo(game, { origin, siteName, canonicalUrl }) {
+function buildGameSeo(game, { siteName, canonicalUrl }) {
   const title = `${game.title} - Main Gratis di ${siteName}`;
   const category = String(game.category || 'Game').trim() || 'Game';
   const rawDescription = plainText(game.description, BODY_DESCRIPTION_MAX);
@@ -198,7 +210,7 @@ function buildGameSeo(game, { origin, siteName, canonicalUrl }) {
     META_DESCRIPTION_MAX
   );
   const howToPlay = buildHowToPlay(game, category, siteName);
-  const imageUrl = safeImageUrl(game.thumb, origin);
+  const imageUrl = safeImageUrl(game.thumb);
 
   return {
     title,
@@ -267,13 +279,15 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
   ].join('\n');
 }
 
-function buildBodySection(game, seo, { siteName }) {
+function buildBodySection(game, seo, { siteName, relatedGames }) {
   const title = escapeHtml(game.title);
   const category = escapeHtml(seo.category);
+  const relatedHtml = buildRelatedGamesHtml(relatedGames, siteName);
 
   return `
 <section class="game-info game-seo" id="game-seo-content" aria-labelledby="game-seo-title">
   <h2 id="game-seo-title">Tentang ${title}</h2>
+  <p class="game-seo__category"><strong>Kategori:</strong> ${category}</p>
   <p>${escapeHtml(seo.longDescription)}</p>
 
   <h2>Cara Bermain ${title}</h2>
@@ -288,8 +302,30 @@ function buildBodySection(game, seo, { siteName }) {
     <li>Tanpa registrasi atau akun.</li>
   </ul>
 
+  ${relatedHtml}
+
   <p>Cari game ${category} lainnya di <a href="/">katalog game gratis ${escapeHtml(siteName)}</a>.</p>
 </section>`;
+}
+
+function buildRelatedGamesHtml(relatedGames, siteName) {
+  const links = relatedGames
+    .filter((related) => related && related.id && related.title)
+    .slice(0, RELATED_GAMES_LIMIT)
+    .map((related) => {
+      const href = gameCanonicalPath(related);
+      return `<li><a href="${escapeHtmlAttr(href)}">${escapeHtml(related.title)}</a> <span class="game-seo__related-category">— ${escapeHtml(related.category || 'Game')}</span></li>`;
+    });
+
+  if (links.length === 0) {
+    return `<h2>Game Lainnya</h2>
+  <p>Belum ada game terkait di kategori ini. <a href="/">Lihat semua game gratis di ${escapeHtml(siteName)}</a>.</p>`;
+  }
+
+  return `<h2>Game Terkait</h2>
+  <ul class="game-seo__related-links">
+    ${links.join('\n    ')}
+  </ul>`;
 }
 
 function buildHowToPlay(game, category, siteName) {

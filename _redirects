@@ -7,10 +7,13 @@
 # canonical redirects:
 #
 #   /index.html, /index.htm       -> 301 /            (query dropped)
-#   /game.html?id=<valid>        -> 301 /play/{id}/{slug}  (one hop)
+#   /game.html?id=<id>           -> 301 /game?id={id}  (one hop)
 #   /game.html (no id)           -> 301 /
-#   /game?id=<valid>             -> 301 /play/{id}/{slug}  (one hop)
-#   /game (no/invalid id)        -> 404
+#   /game?id=<id>&<extra>        -> 301 /game?id={id}  (one hop)
+#   /game?id=<valid>             -> 200 server-rendered page
+#   /game?id=<retired gm-/gp->   -> 410 Gone (noindex, links to active games)
+#   /game (no id)                -> 404
+#   /play/<id>(/*)               -> 301 /game?id={id}  (one hop; slug ignored)
 #
 # This file is only a fallback for a pure static deployment (plain asset
 # hosting), where no server-side catalog lookup exists. See the note below for
@@ -24,6 +27,6 @@
 # NOTE: no /game or /game.html rules here. Production is Worker-first
 # (`run_worker_first = ["/*"]`), so src/index.js owns those paths and can do a
 # server-side catalog lookup. The asset binding also applies this file to
-# env.ASSETS.fetch(), so a redirect rule here would make the canonical /play
+# env.ASSETS.fetch(), so a redirect rule here would make the canonical /game
 # renderer unable to read game.html and return 503. A pure static deployment
 # simply serves game.html (marked noindex) instead of redirecting it.

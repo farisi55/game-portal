@@ -8,27 +8,26 @@
   'use strict';
 
   /* ------------------------------------------------------------------
-     0. GAME ID + CANONICAL SLUG RESOLUTION
+     0. GAME ID RESOLUTION
      Games call ViralShare.show('<folder-slug>', score) using their folder
      name (e.g. 'ayo-kopdes'), but the portal's canonical game ID is the
-     LOCAL_GAMES id ('local-ayo-kopdes') and the canonical URL slug is derived
-     from the TITLE, not the folder ('ayo-ke-kopdes'). The share URL must
-     match gameCanonicalPath() byte-for-byte, otherwise the link takes a 301
+     LOCAL_GAMES id ('local-ayo-kopdes'). The share URL must match
+     gameCanonicalPath() byte-for-byte, otherwise the link takes a redirect
      hop and is not the canonical URL. When a new first-party game is added,
-     register both values in this map.
+     register its folder here.
   ------------------------------------------------------------------ */
   var CANONICAL_GAMES = {
-    'kicau-mania': { id: 'local-kicau-mania', slug: 'kicau-mania' },
-    'ayo-kopdes': { id: 'local-ayo-kopdes', slug: 'ayo-ke-kopdes' },
-    'mobil-mbg': { id: 'local-mobil-mbg', slug: 'mobil-mbg' },
-    'kejar-koruptor': { id: 'local-kejar-koruptor', slug: 'kejar-koruptor' },
-    'solitaire': { id: 'local-solitaire', slug: 'solitaire' },
-    'moba': { id: 'local-moba', slug: 'moba-dota' },
-    'pawzle-maze': { id: 'local-pawzle-maze', slug: 'pawzle-maze' },
+    'kicau-mania': 'local-kicau-mania',
+    'ayo-kopdes': 'local-ayo-kopdes',
+    'mobil-mbg': 'local-mobil-mbg',
+    'kejar-koruptor': 'local-kejar-koruptor',
+    'solitaire': 'local-solitaire',
+    'moba': 'local-moba',
+    'pawzle-maze': 'local-pawzle-maze',
   };
 
-  function resolveCanonicalGame (slug) {
-    return CANONICAL_GAMES[slug] || { id: slug, slug: slugify(slug) };
+  function resolveCanonicalGameId (slug) {
+    return CANONICAL_GAMES[slug] || slug;
   }
 
   /* ------------------------------------------------------------------
@@ -65,34 +64,21 @@
       '#PawzleMaze #Gimboot \u2192 ',
   };
 
-  var BASE_URL = 'https://gimboot.com/play/';
+  var BASE_URL = 'https://gimboot.com/game?id=';
 
   /**
    * Builds the share text: copy template + score + canonical deep link.
-   * The link targets /play/<canonical-id>/<slug> — the SEO page whose OG
-   * meta tags carry the game name, so a social-card debugger renders the
+   * The link targets /game?id={id} — the one server-rendered game page whose
+   * OG meta tags carry the game name, so a social-card debugger renders the
    * correct preview. The score travels in the share text (client-side
    * state never reaches the server — see knowledge.md §7), which is why
    * COPY templates end with an arrow pointing at the link.
    */
   function buildShareText (gameId, score) {
-    var canonical = resolveCanonicalGame(gameId);
+    var canonicalId = resolveCanonicalGameId(gameId);
     var tpl = COPY[gameId] || COPY['kejar-koruptor'];
     var text = tpl.replace('{SKOR}', String(score));
-    return text + BASE_URL + encodeURIComponent(canonical.id) + '/' + encodeURIComponent(canonical.slug);
-  }
-
-  /** Mirrors js/utils.js's slugify — keep the two in sync. */
-  function slugify (text) {
-    return (
-      String(text == null ? '' : text)
-        .toLowerCase()
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 60) || 'game'
-    );
+    return text + BASE_URL + encodeURIComponent(canonicalId);
   }
 
   /* ------------------------------------------------------------------

@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.23
-changelog_version: 1.0.45
+knowledge_version: 1.6.24
+changelog_version: 1.0.46
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), dan Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), dan Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -55,11 +55,42 @@ simple_mode: false
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
 
+### Task #039 — Ad-hoc: GSC Indexing Remediation v3 — Canonical `/game?id={id}` & Retired-Game 410 ✅
+- **Completed:** 2026-12-01
+- **Phase:** Ad-hoc (lanjutan Task #032/#033; permintaan developer menindaklanjuti Google Search Console `gimboot.com`)
+- **Status:** OK
+- **Branch:** `dev` (perubahan belum di-commit)
+- **Context:** Kontrak Task #033 menjadikan `/play/{id}/{slug}` sebagai satu-satunya URL kanonik. Developer memutuskan membalik kontraknya: URL kanonik yang diinginkan adalah bentuk query sederhana **`https://gimboot.com/game?id={id}`**, tanpa slug dan tanpa parameter metadata (`title`/`url`/`thumb`/`category`/`w`/`h`). `/play/*` dan `/game.html` dipertahankan hanya sebagai sumber redirect satu hop agar link lama tidak 404; game third-party yang sudah tidak ada di feed harus memberi sinyal **410 Gone**, bukan soft-404/200 shell.
+- **Files modified:**
+  - `src/index.js` — `/game` menjadi route SSR kanonik: bentuk non-kanonik (parameter ekstra, urutan berbeda, trailing slash) → 301 satu hop ke `/game?id={id}` sebelum lookup katalog; `/game.html` → 301 langsung ke `/game?id={id}` (tanpa `id` → `/`); `/play/:id/*` hanya 301 ke `/game?id={id}` (slug/query dibuang, tanpa fetch feed); ID `gm-`/`gp-` yang tidak ada di katalog → 410 `noindex, follow` + link game aktif; ID lain tak dikenal → 404; katalog down → 503; `selectRelatedGames`/`selectPopularGames` menyusun link `/game?id=`; sitemap dinamis hanya root + URL `/game?id=` unik.
+  - `functions/game.js` — `gameCanonicalPath()`/`gameCanonicalUrl()` menghasilkan `/game?id={id}`; renderer SSR menambahkan body copy Tentang/Cara Bermain/Fitur, OG/Twitter, JSON-LD `VideoGame`, dan related links `/game?id=`.
+  - `js/utils.js`, `js/utils.test.js` — `buildPlayUrl()` tetap nama lamanya tetapi kini menghasilkan `/game?id={id}`; tes diperbarui.
+  - `js/player.js`, `js/catalog.js`, `js/config.js` — membaca `?id=` dari query string dan memakai canonical `/game?id=` untuk kartu/related; komentar route diperbarui.
+  - `games/shared/ui-share.js` — `BASE_URL = 'https://gimboot.com/game?id='`; peta slug dihapus, share memakai game ID.
+  - `game.html`, `sw.js` — komentar shell/offline diperbarui; cache service worker dinaikkan ke `gimboot-portal-v8`.
+  - `_redirects`, `sitemap.xml` — dokumentasi redirect diperbarui; fallback statis hanya root + 7 URL `/game?id=` lokal.
+  - `src/index.test.js`, `e2e/full-flow.test.js` — kontrak baru: SSR `/game?id=`, 301 `/play`/`/game.html`/parameter ekstra, 404/410/503, sitemap hanya root + `/game?id=`; XSS/escaping dipindahkan ke route `/game`.
+  - `loadtest/gimboot.js` — route utama menjadi `/game?id=` (HTML) dan `/play/...` sebagai redirect legacy.
+  - `README.md`, `prd.md`, `knowledge.md`, `changelog.md` — dokumentasi route, sitemap, dan arsitektur diselaraskan.
+- **Acceptance criteria:**
+  - [x] URL kanonik game adalah tepat `https://gimboot.com/game?id={id}` — tanpa `.html`, tanpa slug, tanpa parameter metadata.
+  - [x] `/play/:id/*`, `/game.html?id=`, dan `/game?id=&<param>` masing-masing 301 satu hop ke bentuk kanonik.
+  - [x] `/game?id={id}` merender SSR lengkap (title, description, canonical tunggal, robots index, OG/Twitter, JSON-LD, konten terlihat, related links) sebelum JavaScript.
+  - [x] Ketujuh game lokal resolve server-side; ID `gm-88448`/`gm-89410` → 410 `noindex, follow` + link game aktif; ID tak dikenal lain → 404; feed outage → 503.
+  - [x] `/sitemap.xml` hanya berisi `https://gimboot.com/` + URL `/game?id=` aktif.
+- **Verification:** `npm test` — **201 tes lulus** (5 file); `npm run lint` — 0 error/0 warning; `npx wrangler deploy --dry-run` sukses (13398 aset, Worker 47.31 KiB / 13.17 KiB gzip). `npm run test:e2e` disesuaikan ke kontrak baru (tidak dijalankan dalam sesi ini karena membutuhkan Chromium).
+- **Decisions made:**
+  - [ARCH] **D1 — canonical adalah `/game?id={id}`, bukan `/play/{id}/{slug}`**: menghapus slug dari URL menghilangkan kebutuhan menjaga slug tetap sinkron antara client dan server; ID adalah satu-satunya identifier.
+  - [ARCH] **D2 — retired third-party = 410, unknown = 404**: prefix `gm-`/`gp-` menandakan game feed yang pernah ada; hilang dari feed berarti pensiun, bukan typo. 410 mempercepat deindex tanpa merusak crawl budget seperti soft-404/200 shell.
+  - [ARCH] **D3 — `/play` dan `/game.html` tetap ada sebagai redirect**: menjaga backlink/link lama dan menghindari 404 massal, tetapi keduanya tidak pernah merender HTML.
+  - [ARCH] **D4 — `buildPlayUrl` tidak di-rename**: nama fungsi dipertahankan untuk meminimalkan diff, meski output-nya kini `/game?id=`.
+- **Knowledge drift:** `knowledge.md` diperbarui dari **v1.6.23 → v1.6.24** (kontrak route, SSR `/game`, 410/404/503, sitemap, anti-pattern canonical); `changelog.md` ke **v1.0.46**.
+
 ### [Retroaktif] Katalog Game First-Party
 Roster first-party saat ini berisi tujuh game mandiri di `games/{slug}/`: Ayo Kopdes, Kejar Koruptor, Mobil MBG, Kicau Mania, Solitaire, Moba DOTA, dan Pawzle Maze (ditambahkan sebagai game ke-7 melalui Task #034). Empat game pertama dikonfirmasi live lewat audit kode 2026-08-28 dan aktif oleh developer 2026-08-30. Rekor tertinggi disimpan mandiri per game di `localStorage` (dengan try-catch untuk mode privat), begitu juga preferensi mute suara bila didukung game.
 
 ### [Retroaktif] Backend Edge & Agregasi Katalog
-Satu Cloudflare Worker dengan static assets (`src/index.js`) menangani seluruh rute dinamis: `/api/games` & `/api/search` (gabungan game first-party + feed live GameMonetize & GamePix, di-cache 30 menit di edge), `/share/:id` & `/play/:id/:slug` (meta OG/Twitter/canonical dinamis dengan output sudah di-escape), `/game` (redirect pengganti `game.html` lama), `/sitemap.xml` (dirujuk `robots.txt`), plus security headers (CSP nonce-based) untuk semua response.
+Satu Cloudflare Worker dengan static assets (`src/index.js`) menangani seluruh rute dinamis: `/api/games` & `/api/search` (gabungan game first-party + feed live GameMonetize & GamePix, di-cache 30 menit di edge), `/share/:id` & `/game?id={id}` (meta OG/Twitter/canonical dinamis dengan output sudah di-escape; `/game` adalah halaman SSR kanonik), `/play/:id/*` & `/game.html` (redirect legacy satu hop ke `/game?id={id}`), `/sitemap.xml` (dirujuk `robots.txt`), plus security headers (CSP nonce-based) untuk semua response.
 
 ### [Retroaktif] PWA & Infrastruktur Offline
 `manifest.json` + `sw.js`: instalasi ke home screen lewat installability bawaan browser, offline app-shell caching. Catatan: tidak ditemukan kode custom install-prompt (`beforeinstallprompt`) di manapun dalam repo — instalasi murni mengandalkan perilaku native browser, bukan gap yang perlu diperbaiki kecuali developer memang menginginkan tombol "Install" kustom.

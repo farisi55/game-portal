@@ -15,8 +15,8 @@ export const CONFIG = {
   LOAD_MORE_COUNT: 10,
   MAX_GAME_COUNT: 200,
 
-  // Hostnames allowed as an <iframe src>. The canonical /play/{id}/{slug}
-  // route resolves the embed URL server-side and exposes it as a meta tag, so
+  // Hostnames allowed as an <iframe src>. The canonical /game?id={id} route
+  // resolves the embed URL server-side and exposes it as a meta tag, so
   // the player never accepts a URL from the query string. This allowlist is
   // the second line of defense for every resolved value. Anything outside
   // this list (and outside our own games/ folder — see isAllowedEmbedUrl in

@@ -253,7 +253,7 @@ const LOCAL_GAMES = [
 const LOCAL_GAME_CANONICALS = Object.fromEntries(
   LOCAL_GAMES.map((game) => {
     const folder = new URL(game.url, SITE_ORIGIN).pathname.replace(/\/index\.html$/i, '');
-    return [folder, `/play/${encodeURIComponent(game.id)}/${slugify(game.title)}`];
+    return [folder, gameCanonicalPath(game)];
   }),
 );
 
@@ -294,14 +294,15 @@ export default {
       response = redirectSingleHop(url, '/', false);
     } else if (/^\/game\.html(\/.*)?$/i.test(url.pathname)) {
       // Legacy shell (including trailing/wildcard paths): exactly one 301 hop
-      // to the canonical /play URL (query string dropped). No
-      // /game.html -> /game -> /play chain. A shell with no ?id= goes back to
-      // the catalog instead of becoming an indexable thin page.
+      // to the canonical /game?id={id} URL (query string dropped). No
+      // /game.html -> /game -> /game?id= chain. A shell with no ?id= goes back
+      // to the catalog instead of becoming an indexable thin page.
       response = await handleLegacyGameHtmlRoute(request, url, env, ctx);
     } else if (/^\/game\/?$/.test(url.pathname)) {
-      // Legacy query-param player. Validate the id against the live catalog,
-      // then 301 to the canonical /play URL. Missing/unknown ids are 404s so
-      // Google never indexes an empty shell or an error page.
+      // Canonical game page. Any non-canonical spelling (extra query params,
+      // alternate parameter order, trailing slash) gets a single 301 to
+      // /game?id={id} before the catalog is touched; the clean URL is then
+      // server-rendered with unique title, meta, OG, JSON-LD, and body copy.
       // `/game/` is included so the asset layer's trailing-slash
       // normalization cannot insert an extra 307 ahead of the 301.
       response = await handleGameRoute(request, url, env, ctx);
@@ -483,7 +484,7 @@ function buildContentSecurityPolicy(nonce, hostname = '', pathname = '') {
 
 /**
  * Fetches + merges both catalogs (GameMonetize + GamePix), cached at the
- * edge under one shared key so /api/games and /play/* never issue redundant
+ * edge under one shared key so /api/games and /game?id= never issue redundant
  * upstream requests for the same `num`. Returns the raw array — callers
  * decide how to present it (JSON response vs. HTML meta lookup).
  */
@@ -597,7 +598,7 @@ export async function handleApiSearch(url, env, ctx) {
 //
 // Completely stateless (no KV). Fetches the game catalog, finds the game by
 // ID, and returns raw HTML with OG/Twitter meta tags. Human users are
-// redirected to the canonical /play/{gameId}/{slug} URL.
+// redirected to the canonical /game?id={gameId} URL.
 // ----------------------------------------------------------------------------
 
 export async function handleShareRoute(request, url, env, ctx) {
@@ -615,7 +616,7 @@ export async function handleShareRoute(request, url, env, ctx) {
       return Response.redirect(new URL('/', url), 302);
     }
 
-    const targetUrl = `${SITE_ORIGIN}/play/${encodeURIComponent(game.id)}/${slugify(game.title)}`;
+    const targetUrl = gameCanonicalUrl(game, SITE_ORIGIN);
 
     const imageUrl = absoluteUrl(game.thumb, SITE_ORIGIN);
     const description = `Play ${game.title} free online at ${SITE_NAME}. ${game.category} game, no install — just play, have fun, right in your browser.`;
@@ -656,7 +657,7 @@ export async function handleShareRoute(request, url, env, ctx) {
         'Cache-Control': 'public, max-age=86400',
         // /share/{id} is a social-card endpoint with a meta refresh, not a
         // search landing page. Keep it out of the index and pass authority to
-        // the canonical /play URL it points at.
+        // the canonical /game?id= URL it points at.
         'X-Robots-Tag': 'noindex, follow',
       },
     });
@@ -674,34 +675,40 @@ export function clampNum(rawNum, fallback, max) {
 }
 
 // ----------------------------------------------------------------------------
-// Programmatic SEO: /play/{id}/{slug}
+// Programmatic SEO: /game?id={id}
 //
-// Only the {id} segment is used for the catalog lookup. The {slug} is
-// validated against the title-derived slug so exactly one URL can return 200;
-// a missing/stale slug, trailing slash, or any query string gets a single 301
-// to the canonical form. The game.html asset is fetched as-is and transformed
-// in place with Cloudflare's native HTMLRewriter (a streaming parser, not
-// fragile string splicing) to set a per-game <title>, meta description,
-// canonical, Open Graph/Twitter tags, JSON-LD, and visible body copy before it
-// ever reaches the browser or a crawler — so each of these thousands of URLs
-// is a genuinely distinct, indexable page from one shared codebase.
+// The `id` query parameter is the only value read. The id is resolved against
+// LOCAL_GAMES first, then the live merged catalog, and the game.html asset is
+// fetched as-is and transformed in place with Cloudflare's native
+// HTMLRewriter (a streaming parser, not fragile string splicing) to set a
+// per-game <title>, meta description, canonical, Open Graph/Twitter tags,
+// JSON-LD, visible body copy, and links to related games before it ever
+// reaches the browser or a crawler — so each of these thousands of URLs is a
+// genuinely distinct, indexable page from one shared codebase.
+//
+// Exactly one URL spelling is allowed through to the renderer. Everything
+// else (extra params, `?id=` plus tracking junk, `/game/`) is a single 301 to
+// /game?id={id}. This is what removes the duplicate/redirect patterns in GSC.
 // ----------------------------------------------------------------------------
 
-/** Single-hop redirect: HTTPS + pathname normalization in one 301. */
+/** Single-hop redirect: HTTPS + pathname/query normalization in one 301. */
 export function redirectSingleHop(url, pathname, preserveSearch = true) {
   const canonical = new URL(url);
   canonical.protocol = 'https:';
-  canonical.pathname = pathname;
-  if (!preserveSearch) canonical.search = '';
+  const [path, destinationSearch = ''] = String(pathname).split('?');
+  canonical.pathname = path;
+  if (!preserveSearch) {
+    canonical.search = destinationSearch ? `?${destinationSearch}` : '';
+  }
   canonical.hash = '';
   return Response.redirect(canonical.toString(), 301);
 }
 
 /**
- * Canonical for static HTML assets that are not handled by /play or /share.
+ * Canonical for static HTML assets that are not handled by /game or /share.
  * Kept in sync with the server-side canonical injection in withSecurityHeaders.
- * Legacy /game and /game.html return '' — those URLs are either a
- * catalog-validated 301 or a hard 404, never an indexable page.
+ * Legacy /game and /game.html return '' — those URLs are either the canonical
+ * server-rendered page or a single-hop 301, never an indexable raw shell.
  */
 export function canonicalUrlForStaticPage(url) {
   const path = url.pathname || '/';
@@ -731,68 +738,44 @@ export function canonicalUrlForStaticPage(url) {
 
 /**
  * Legacy game shell route. /game.html and /game.html/* never render HTML:
- * they resolve the id to a real catalog game and 301 straight to /play in a
- * single hop. A shell with no id has no canonical destination, so it goes
- * back to the catalog. Unknown ids are 404s, not soft-404 shells.
+ * they 301 straight to /game?id={id} in a single hop. A shell with no id has
+ * no canonical destination, so it goes back to the catalog.
  */
-export async function handleLegacyGameHtmlRoute(request, url, env, ctx) {
+export async function handleLegacyGameHtmlRoute(request, url, _env, _ctx) {
   const gameId = (url.searchParams.get('id') || '').trim();
   if (!gameId) return redirectSingleHop(url, '/', false);
-  return handleGameRoute(request, url, env, ctx);
+  return redirectSingleHop(url, gameCanonicalPath(gameId), false);
 }
 
 /**
- * Legacy /game?id= route. The id is the ONLY parameter that is read; every
- * other query parameter is deliberately ignored and dropped by the redirect.
- * The response is never a 200 HTML shell:
- *   - valid id      -> 301 /play/{id}/{slug}
- *   - unknown id    -> 404 (noindex)
- *   - catalog down  -> 503 (temporary; do not deindex the game)
- *   - missing id    -> 404
+ * Canonical /game?id={id} route.
+ *
+ * The id is the ONLY parameter that is read; every other query parameter is
+ * deliberately ignored and dropped by a single 301. The flow is:
+ *   - non-canonical spelling -> 301 /game?id={id} (even before a lookup)
+ *   - valid id               -> 200 SSR page
+ *   - retired gm-/gp- id     -> 410 Gone (noindex, links to active games)
+ *   - unknown other id       -> 404
+ *   - catalog down           -> 503 (temporary; do not deindex the game)
+ *   - missing id             -> 404
  */
 export async function handleGameRoute(request, url, env, ctx) {
   const gameId = (url.searchParams.get('id') || '').trim();
   if (!gameId) return notFoundResponse(request, env);
 
-  const resolution = await resolveGameById(gameId, env, ctx);
-  if (resolution.status === 'unavailable') return serviceUnavailableResponse(request);
-  if (!resolution.game) return notFoundResponse(request, env);
-
-  return redirectSingleHop(url, gameCanonicalPath(resolution.game), false);
-}
-
-/**
- * Canonical game page: /play/{id}/{slug}. Resolves the id against LOCAL_GAMES
- * first, then the live merged catalog. Renders the shell server-side so
- * Googlebot gets unique title/meta/OG/JSON-LD and visible body text without
- * executing JavaScript.
- */
-export async function handlePlayRoute(request, url, env, ctx) {
-  const segments = url.pathname.split('/').filter(Boolean); // ['play', '<id>', '<slug>']
-  let gameId;
-  try {
-    gameId = segments[1] ? decodeURIComponent(segments[1]) : null;
-  } catch {
-    gameId = null;
-  }
-  if (!gameId) return notFoundResponse(request, env);
-
-  const resolution = await resolveGameById(gameId, env, ctx);
-  if (resolution.status === 'unavailable') return serviceUnavailableResponse(request);
-  if (!resolution.game) return notFoundResponse(request, env);
-
-  const game = resolution.game;
-  const canonicalPath = gameCanonicalPath(game);
-
-  // Enforce exactly one canonical game URL: correct slug, no trailing slash,
-  // no extra path segments, and no query parameters. This prevents the
-  // parameter-bloat / duplicate-URL patterns that caused the GSC report:
-  //   /play/{id}                    (missing slug)
-  //   /play/{id}/{wrong-slug}       (title changed)
-  //   /play/{id}/{slug}/            (trailing slash)
-  //   /play/{id}/{slug}?utm=...     (tracking parameters)
-  if (url.pathname !== canonicalPath || url.search) {
+  const canonicalPath = gameCanonicalPath(gameId);
+  if (`${url.pathname}${url.search}` !== canonicalPath) {
     return redirectSingleHop(url, canonicalPath, false);
+  }
+
+  const resolution = await resolveGameById(gameId, env, ctx);
+  if (resolution.status === 'unavailable') return serviceUnavailableResponse(request);
+
+  if (!resolution.game) {
+    if (isRetiredThirdPartyId(gameId)) {
+      return goneResponse(request, gameId, selectPopularGames(resolution.games));
+    }
+    return notFoundResponse(request, env);
   }
 
   // Cloudflare Workers Assets' default html_handling canonicalizes
@@ -801,17 +784,81 @@ export async function handlePlayRoute(request, url, env, ctx) {
   //
   // IMPORTANT: `_redirects` is also applied to env.ASSETS.fetch(). Do NOT add
   // `/game` or `/game.html` rules there — an internal 301 would make this
-  // fetch non-OK and every /play page would return 503. The legacy redirects
-  // live in this Worker, which runs first for public requests.
+  // fetch non-OK and every game page would return 503. The redirects live in
+  // this Worker, which runs first for public requests.
   const assetResponse = await env.ASSETS.fetch(new Request('https://assets.local/game', request));
   if (!assetResponse.ok || !isHtmlResponse(assetResponse)) {
     return serviceUnavailableResponse(request);
   }
 
-  return renderGamePage(assetResponse, game, {
+  return renderGamePage(assetResponse, resolution.game, {
     origin: SITE_ORIGIN,
     siteName: SITE_NAME,
+    relatedGames: selectRelatedGames(resolution.game, resolution.games),
   });
+}
+
+/**
+ * Legacy /play/{id}/{slug} route. `/play` was the old canonical form; it now
+ * exists only as a single-hop 301 source. The slug (if any) is ignored — the
+ * id alone identifies the game, matching the canonical /game?id={id} form.
+ */
+export function handlePlayRoute(request, url, env) {
+  const segments = url.pathname.split('/').filter(Boolean); // ['play', '<id>', ...]
+  let gameId;
+  try {
+    gameId = segments[1] ? decodeURIComponent(segments[1]) : null;
+  } catch {
+    gameId = null;
+  }
+  if (!gameId) return notFoundResponse(request, env);
+  return redirectSingleHop(url, gameCanonicalPath(gameId), false);
+}
+
+/** True for GameMonetize/GamePix ids that are absent from the live feed. */
+export function isRetiredThirdPartyId(gameId) {
+  return /^(gm|gp)-/i.test(String(gameId || '').trim());
+}
+
+/**
+ * Picks related games for the SSR body copy. Prefers the same category, then
+ * fills with other active games. LOCAL_GAMES is always appended so a local
+ * game page still has internal links even when both third-party feeds are down.
+ */
+export function selectRelatedGames(game, catalog = []) {
+  const currentId = String(game?.id ?? '');
+  const currentCategory = String(game?.category ?? '').trim().toLowerCase();
+  const seen = new Set([currentId]);
+  const sameCategory = [];
+  const rest = [];
+
+  for (const candidate of [...(catalog || []), ...LOCAL_GAMES]) {
+    const id = String(candidate?.id ?? '');
+    if (!id || !candidate.title || seen.has(id)) continue;
+    seen.add(id);
+    const category = String(candidate.category ?? '').trim().toLowerCase();
+    if (currentCategory && category === currentCategory) {
+      sameCategory.push(candidate);
+    } else {
+      rest.push(candidate);
+    }
+  }
+
+  return [...sameCategory, ...rest].slice(0, 8);
+}
+
+/** Picks a handful of guaranteed-active games for error pages. */
+export function selectPopularGames(catalog = []) {
+  const seen = new Set();
+  const picks = [];
+  for (const candidate of [...LOCAL_GAMES, ...(catalog || [])]) {
+    const id = String(candidate?.id ?? '');
+    if (!id || !candidate.title || seen.has(id)) continue;
+    seen.add(id);
+    picks.push(candidate);
+    if (picks.length >= 6) break;
+  }
+  return picks;
 }
 
 /** Resolves a game id against first-party games, then the merged catalog. */
@@ -826,7 +873,7 @@ export async function resolveGameById(gameId, env, ctx) {
     if (!games) return { game: null, status: 'unavailable' };
 
     const game = games.find((item) => String(item.id) === gameId);
-    return { game: game || null, status: game ? 'ok' : 'notfound' };
+    return { game: game || null, status: game ? 'ok' : 'notfound', games };
   } catch (error) {
     structuredLog('error', 'Game catalog lookup failed', { reason: String(error) });
     return { game: null, status: 'unavailable' };
@@ -896,6 +943,64 @@ export async function notFoundResponse(request, env) {
 }
 
 /**
+ * 410 Gone for a third-party game id that is no longer in the live feed.
+ * The page is deliberately noindex/follow: Google drops the URL quickly while
+ * still following the links to active games. It always lists real, resolvable
+ * game links so a visitor (or crawler) is never left on a dead end.
+ */
+export async function goneResponse(request, gameId, popularGames = []) {
+  const links = (popularGames || [])
+    .filter((game) => game && game.id && game.title)
+    .map(
+      (game) =>
+        `<li><a href="${escapeHtmlAttr(gameCanonicalPath(game))}">${escapeHtmlAttr(game.title)}</a></li>`
+    );
+
+  const gamesHtml = links.length
+    ? `<ul class="game-seo__related-links">${links.join('')}</ul>`
+    : '<p><a href="/">Lihat semua game gratis di Gimboot</a>.</p>';
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Tidak Lagi Tersedia — Gimboot</title>
+<meta name="robots" content="noindex, follow">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Just Play, Have Fun</span></span></a>
+  </div>
+</header>
+<main>
+  <div class="status-block">
+    <p class="status-title">Game ini sudah tidak tersedia</p>
+    <p class="status-subtitle">Game <strong>${escapeHtmlAttr(gameId)}</strong> sudah dihapus dari katalog penyedia dan tidak bisa dimainkan lagi.</p>
+    <a class="btn btn--primary" href="/">Kembali ke Katalog</a>
+  </div>
+  <section class="game-info game-seo" aria-labelledby="gone-games-title">
+    <h2 id="gone-games-title">Game Populer Lainnya</h2>
+    ${gamesHtml}
+  </section>
+</main>
+<footer class="site-footer"><p>Gimboot — no install, just play, have fun.</p></footer>
+</body>
+</html>`;
+
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: 410,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+      'X-Robots-Tag': 'noindex, follow',
+    },
+  });
+}
+
+/**
  * 503 for the case where the upstream catalog cannot be reached and the id is
  * not a first-party game. Returning 503 instead of 404 tells Google the URL
  * is temporarily unverifiable, so a feed outage can never deindex a valid
@@ -928,8 +1033,8 @@ export function serviceUnavailableResponse(request) {
 }
 
 // ----------------------------------------------------------------------------
-// Sitemap — lets search engines discover every /play/ URL without needing
-// to first crawl the catalog grid's client-rendered links.
+// Sitemap — lets search engines discover every canonical game URL without
+// needing to first crawl the catalog grid's client-rendered links.
 // ----------------------------------------------------------------------------
 
 async function handleSitemap(_url, env, ctx) {
@@ -939,7 +1044,7 @@ async function handleSitemap(_url, env, ctx) {
   // Always emit the production custom-domain origin, regardless of the
   // incoming request host/protocol. This keeps workers.dev previews from
   // leaking into the production sitemap. Every game entry is the canonical
-  // /play/{id}/{slug} form — never /game?id=, never a .html URL.
+  // /game?id={id} form — never /play/{id}/{slug}, never a .html URL.
   const seenIds = new Set();
   const gameEntries = allGames
     .filter((game) => {

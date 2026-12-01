@@ -6,7 +6,7 @@
 <!--
   This file is the shared player shell, not a public landing page.
   src/index.js fetches it from the asset store and transforms it in place for
-  the canonical /play/{id}/{slug} route (title, description, canonical, OG,
+  the canonical /game?id={id} route (title, description, canonical, OG,
   Twitter, JSON-LD, and visible Indonesian SEO copy). The raw shell is
   therefore noindex and must never be linked directly. Each game gets its own
   server-rendered canonical; there is intentionally no canonical tag here.

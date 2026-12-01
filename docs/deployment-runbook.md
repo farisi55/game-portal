@@ -116,7 +116,7 @@ npx wrangler versions deploy <NEW_VERSION_ID>@100% -y
 Post-rollout verification:
 
 - `curl https://games.farisi55.workers.dev/api/health` → `status: ok`
-- Homepage 200 + catalog/play/share smoke (manual-qa checklist subset)
+- Homepage 200 + catalog/game/share smoke (manual-qa checklist subset)
 - `npx wrangler deployments list` shows the intended deployment as active
 
 ### 5.5 Abort criteria & rollback
