@@ -324,8 +324,11 @@ paths:
           one absolute `<link rel="canonical">`, `<meta name="robots"
           content="index, follow, max-image-preview:large">`, JSON-LD
           `VideoGame`, visible Indonesian “Tentang / Cara Bermain / Fitur”
-          body copy, related `/game?id=` links, and escaped
-          `gimboot-play-*` transport metas for `js/player.js`.
+          body copy, a `Beranda > {Kategori} > {Game}` breadcrumb, 4–6
+          related `/game?id=` links (same-category first), and escaped
+          `gimboot-play-*` transport metas for `js/player.js`. The visible
+          copy is category-aware (eight genre profiles plus a default), not
+          one shared boilerplate template.
         - **Non-canonical spelling** (`/game/?id=`, any extra query parameter,
           different parameter order) → `301` to `/game?id={id}` in one hop,
           before any catalog lookup.
@@ -433,12 +436,14 @@ paths:
         `urlset` containing the home page (`changefreq: daily`, `priority:
         1.0`) plus one canonical `/game?id={id}` entry per unique game
         (`changefreq: weekly`, `priority: 0.8`) for **first-party
-        `local-*` games merged with up to `CATALOG_MAX_NUM` (200) feed
-        games**. Locations are always emitted as canonical `https://`
-        URLs on `https://gimboot.com` — never `/play/...`, never a `.html`
-        URL, and never with extra query parameters. IDs are deduplicated.
-        Referenced by `robots.txt`. Edge-cached 30 minutes
-        (`public, max-age=1800`).
+        `local-*` games merged with up to `CATALOG_MAX_NUM * 2` (400) feed
+        games**. Only games with a valid `id`, `title`, and playable `url`
+        are emitted, using the same catalog window as the `/game` resolver,
+        so every published loc resolves to a `200` page. Locations are
+        always emitted as canonical `https://` URLs on `https://gimboot.com`
+        — never `/play/...`, never a `.html` URL, and never with extra query
+        parameters. IDs are deduplicated. Referenced by `robots.txt`.
+        Edge-cached 30 minutes (`public, max-age=1800`).
       responses:
         '200':
           description: XML sitemap.

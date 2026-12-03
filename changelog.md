@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.24
-changelog_version: 1.0.46
+knowledge_version: 1.6.25
+changelog_version: 1.0.47
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), dan Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), dan Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,35 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #040 — Ad-hoc: GSC Duplicate Canonical — Unique SSR per Game & Active-Only Sitemap ✅
+- **Completed:** 2026-12-03
+- **Phase:** Ad-hoc (lanjutan Task #032/#033/#039; laporan Google Search Console untuk `https://gimboot.com/game?id=gm-92906` — "Duplikat, Google memilih versi kanonis yang berbeda dengan pengguna")
+- **Status:** OK
+- **Branch:** `dev` (perubahan belum di-commit)
+- **Context:** GSC menandai `/game?id=gm-92906` sebagai duplikat. Pemeriksaan feed live GameMonetize menunjukkan `gm-92906` **masih aktif** ("Age On A Bit of Life Simulator", kategori Hypercasual), jadi masalahnya bukan 410/404: halaman 200-nya sudah memiliki canonical/OG yang benar, tetapi body copy antar-game terlalu generik (satu template dengan judul diganti), dan blok related mencampur kategori. Perbaikan diarahkan ke keunikan konten SSR dan konsistensi sitemap, bukan mengubah bentuk URL kanonik.
+- **Files modified:**
+  - `functions/game.js` — delapan profil kategori (`CATEGORY_PROFILES` + default) menyuplai fokus, kontrol, tips, dan fitur yang berbeda; SSR kini mengirim breadcrumb `Beranda > {Kategori} > {Judul Game}`, deskripsi unik + fokus kategori, how-to-play spesifik kategori, meta description yang menyertakan judul game, dan blok 4–6 link related. Canonical/`og:url` tetap dibangun hanya dari `id`.
+  - `src/index.js` — `selectRelatedGames()` memprioritaskan game sekategori, maksimal 6 link, dan hanya mengisi dari kategori lain bila kategori tersebut punya kurang dari 4 game; `handleSitemap()` memakai window katalog `CATALOG_MAX_NUM * 2` yang sama dengan resolver `/game` dan hanya mengemit entri dengan `id`, `title`, dan `url` yang valid. Jalur 410 untuk ID `gm-`/`gp-` yang hilang tetap dipertahankan.
+  - `css/style.css` — styling breadcrumb dan daftar related links agar konten SSR baru tetap rapi di desktop/mobile.
+  - `sitemap.xml` — fallback statis diperbarui tanggalnya; tetap hanya root + 7 URL `/game?id=` lokal yang semuanya resolve 200.
+  - `src/index.test.js` — lima tes baru: 410 untuk `gm-92906` saat absen dari feed (bukan shell 200), breadcrumb + kontrol per kategori, 4–6 link sekategori, canonical/`og:url` identik tanpa parameter tambahan, dan semua loc sitemap resolve 200.
+  - `docs/api.yaml` — deskripsi `/game` mencantumkan breadcrumb, konten per kategori, dan 4–6 related links; deskripsi `/sitemap.xml` diperbarui ke window `CATALOG_MAX_NUM * 2` + filter `id`/`title`/`url`.
+  - `README.md`, `prd.md`, `knowledge.md`, `changelog.md` — dokumentasi konten SSR unik, link sekategori, dan jaminan sitemap diselaraskan.
+- **Acceptance criteria:**
+  - [x] `/game?id={id}` mengirim breadcrumb `Beranda > {Kategori} > {Judul Game}` sebelum JavaScript.
+  - [x] Deskripsi, how-to-play, kontrol, dan fitur berbeda per kategori — bukan satu boilerplate untuk semua game.
+  - [x] Setiap halaman game memiliki 4–6 link internal `<a href="/game?id=...">`; game sekategori diprioritaskan.
+  - [x] `<link rel="canonical">`, `<title>`, `<meta name="description">`, dan `og:url` konsisten dan hanya memuat satu parameter `id`.
+  - [x] ID seperti `gm-92906` yang absen dari feed aktif dan `LOCAL_GAMES` → **410 Gone** + `noindex, follow` + link katalog, tidak pernah shell `game.html` 200.
+  - [x] `/sitemap.xml` hanya berisi `https://gimboot.com/` + URL `/game?id=` aktif yang resolve 200.
+- **Verification:** `npm test` — **206 tes lulus** (5 file); `npm run lint` — 0 error/0 warning; `npx wrangler deploy --dry-run` sukses. `npm run test:e2e` tidak dijalankan dalam sesi ini karena membutuhkan Chromium.
+- **Decisions made:**
+  - [ARCH] **D1 — URL kanonik tidak berubah**: tetap `/game?id={id}`. Duplikasi dibereskan lewat konten SSR yang unik dan discovery sitemap yang konsisten, bukan dengan menambah slug/parameter baru.
+  - [ARCH] **D2 — game feed yang masih aktif tetap 200**: `gm-92906` ada di feed, jadi 410 hanya berlaku untuk ID yang benar-benar hilang dari hasil resolusi katalog; status ditentukan hasil lookup, bukan prefix ID saja.
+  - [ARCH] **D3 — profil per kategori, bukan copy per game**: delapan profil genre + default memberi variasi nyata tanpa memelihara teks manual untuk ratusan game; deskripsi unik tetap berasal dari feed/first-party.
+  - [ARCH] **D4 — sitemap memakai window resolver**: `CATALOG_MAX_NUM * 2` menjamin setiap loc yang dipublikasikan berada di window yang sama dengan lookup `/game`, sehingga tidak ada loc yang berubah menjadi 410 saat di-crawl.
+- **Knowledge drift:** `knowledge.md` v1.6.24 → **v1.6.25**; `changelog.md` v1.0.46 → **v1.0.47**; `prd.md` v1.6.10 → **v1.6.11**.
 
 ### Task #039 — Ad-hoc: GSC Indexing Remediation v3 — Canonical `/game?id={id}` & Retired-Game 410 ✅
 - **Completed:** 2026-12-01
