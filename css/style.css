@@ -829,6 +829,29 @@ main {
   padding: 0 24px 40px;
 }
 
+.game-seo__breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.game-seo__breadcrumb a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+.game-seo__breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.game-seo__breadcrumb [aria-current="page"] {
+  color: var(--text);
+}
+
 .game-info h2 {
   font-family: var(--font-display);
   font-size: 18px;
@@ -862,6 +885,36 @@ main {
   color: var(--text-muted);
   font-size: 13.5px;
   line-height: 1.4;
+}
+
+.game-seo__related-links {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px 20px;
+  max-width: 900px;
+}
+
+.game-seo__related-links li {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.game-seo__related-links a {
+  color: var(--cyan);
+  text-decoration: none;
+}
+
+.game-seo__related-links a:hover {
+  text-decoration: underline;
+}
+
+.game-seo__related-category {
+  color: var(--text-muted);
+  font-size: 12.5px;
 }
 
 .related-section {

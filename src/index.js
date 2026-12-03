@@ -821,11 +821,18 @@ export function isRetiredThirdPartyId(gameId) {
 }
 
 /**
- * Picks related games for the SSR body copy. Prefers the same category, then
- * fills with other active games. LOCAL_GAMES is always appended so a local
- * game page still has internal links even when both third-party feeds are down.
+ * Picks related games for the SSR body copy. Same-category games come first
+ * and fill the full 4–6 link block whenever the catalog has enough of them;
+ * other active games only top up the list when a category is sparse. That
+ * keeps every canonical game page linked into its own category cluster (the
+ * internal-link signal Google uses to distinguish near-duplicate pages)
+ * without ever leaving a page with zero links. LOCAL_GAMES is always included
+ * so a first-party game page still has internal links when both feeds are
+ * down.
  */
 export function selectRelatedGames(game, catalog = []) {
+  const RELATED_MIN = 4;
+  const RELATED_MAX = 6;
   const currentId = String(game?.id ?? '');
   const currentCategory = String(game?.category ?? '').trim().toLowerCase();
   const seen = new Set([currentId]);
@@ -844,7 +851,11 @@ export function selectRelatedGames(game, catalog = []) {
     }
   }
 
-  return [...sameCategory, ...rest].slice(0, 8);
+  const picks = sameCategory.slice(0, RELATED_MAX);
+  if (picks.length < RELATED_MIN) {
+    picks.push(...rest.slice(0, RELATED_MAX - picks.length));
+  }
+  return picks;
 }
 
 /** Picks a handful of guaranteed-active games for error pages. */
@@ -1038,7 +1049,12 @@ export function serviceUnavailableResponse(request) {
 // ----------------------------------------------------------------------------
 
 async function handleSitemap(_url, env, ctx) {
-  const { games } = await getCombinedGames(CATALOG_MAX_NUM, env, ctx);
+  // Use the same catalog window as resolveGameById (CATALOG_MAX_NUM * 2) so
+  // every URL emitted here is guaranteed to resolve to a 200 game page even
+  // if the upstream feed ordering shifts between cache generations. A game
+  // outside this window is simply not listed — the sitemap is a canonical
+  // discovery aid, not a complete inventory.
+  const { games } = await getCombinedGames(CATALOG_MAX_NUM * 2, env, ctx);
   const allGames = [...LOCAL_GAMES, ...(games || [])];
 
   // Always emit the production custom-domain origin, regardless of the
@@ -1048,8 +1064,9 @@ async function handleSitemap(_url, env, ctx) {
   const seenIds = new Set();
   const gameEntries = allGames
     .filter((game) => {
-      const id = String(game?.id ?? '');
-      if (!id || !game.title || seenIds.has(id)) return false;
+      const id = String(game?.id ?? '').trim();
+      if (!id || !game.title || !String(game.url ?? '').trim()) return false;
+      if (seenIds.has(id)) return false;
       seenIds.add(id);
       return true;
     })
