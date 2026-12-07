@@ -321,9 +321,10 @@ export default {
     } else if (url.pathname.startsWith('/play/')) {
       response = await handlePlayRoute(request, url, env, ctx, requestId);
     } else if (url.pathname === '/play' || url.pathname === '/play/') {
-      // /play without a game id is not a page. 404 rather than serving the
-      // generic shell (soft-404 / "duplicate without canonical" in GSC).
-      response = await notFoundResponse(request, env);
+      // /play without a game id has no canonical destination. Send it back to
+      // the catalog in one hop instead of serving a soft-404 or the generic
+      // shell (GSC "duplicate without user-selected canonical").
+      response = redirectSingleHop(url, '/', false);
     } else if (/^\/404(?:\.html)?$/i.test(url.pathname)) {
       // The error document itself is not a public page. Cloudflare can serve
       // /404.html at /404 with a 200, so make both spellings a real 404 and
@@ -757,11 +758,11 @@ export async function handleLegacyGameHtmlRoute(request, url, _env, _ctx) {
  *   - retired gm-/gp- id     -> 410 Gone (noindex, links to active games)
  *   - unknown other id       -> 404
  *   - catalog down           -> 503 (temporary; do not deindex the game)
- *   - missing id             -> 404
+ *   - missing id             -> 301 / (catalog, not an indexable shell)
  */
 export async function handleGameRoute(request, url, env, ctx) {
   const gameId = (url.searchParams.get('id') || '').trim();
-  if (!gameId) return notFoundResponse(request, env);
+  if (!gameId) return redirectSingleHop(url, '/', false);
 
   const canonicalPath = gameCanonicalPath(gameId);
   if (`${url.pathname}${url.search}` !== canonicalPath) {
@@ -803,7 +804,7 @@ export async function handleGameRoute(request, url, env, ctx) {
  * exists only as a single-hop 301 source. The slug (if any) is ignored — the
  * id alone identifies the game, matching the canonical /game?id={id} form.
  */
-export function handlePlayRoute(request, url, env) {
+export function handlePlayRoute(_request, url, _env) {
   const segments = url.pathname.split('/').filter(Boolean); // ['play', '<id>', ...]
   let gameId;
   try {
@@ -811,7 +812,7 @@ export function handlePlayRoute(request, url, env) {
   } catch {
     gameId = null;
   }
-  if (!gameId) return notFoundResponse(request, env);
+  if (!gameId) return redirectSingleHop(url, '/', false);
   return redirectSingleHop(url, gameCanonicalPath(gameId), false);
 }
 
@@ -1056,6 +1057,13 @@ async function handleSitemap(_url, env, ctx) {
   // discovery aid, not a complete inventory.
   const { games } = await getCombinedGames(CATALOG_MAX_NUM * 2, env, ctx);
   const allGames = [...LOCAL_GAMES, ...(games || [])];
+  // Feed ids that actually resolved in this catalog window. A retired
+  // gm-/gp- id is never in `games`, so it can never be emitted as a loc that
+  // would answer 410. Keeping the explicit check documents the contract and
+  // prevents a future change to `allGames` from silently listing dead games.
+  const activeFeedIds = new Set(
+    (games || []).map((game) => String(game?.id ?? '').trim())
+  );
 
   // Always emit the production custom-domain origin, regardless of the
   // incoming request host/protocol. This keeps workers.dev previews from
@@ -1066,6 +1074,7 @@ async function handleSitemap(_url, env, ctx) {
     .filter((game) => {
       const id = String(game?.id ?? '').trim();
       if (!id || !game.title || !String(game.url ?? '').trim()) return false;
+      if (isRetiredThirdPartyId(id) && !activeFeedIds.has(id)) return false;
       if (seenIds.has(id)) return false;
       seenIds.add(id);
       return true;

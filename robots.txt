@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /vendor/
 
 Sitemap: https://gimboot.com/sitemap.xml

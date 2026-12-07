@@ -96,7 +96,7 @@ The following gate-required fixes were applied to `src/index.js`, `eslint.config
 2. **Share/SEO surface** — `GET /share/local-kicau-mania` serves `og:title`/`og:image` carrying the real game name and thumb.
 3. **Canonical game route** — `GET /game?id=local-kicau-mania` (maxRedirects: 0) returns 200 with exactly one canonical `https://gimboot.com/game?id=local-kicau-mania` and visible SEO copy.
 4. **Legacy redirect** — `GET /play/local-kicau-mania/kicau-mania?utm_source=e2e` (maxRedirects: 0) returns exactly one 301 to `/game?id=local-kicau-mania`.
-5. **Legacy shell hygiene** — `GET /game` and unknown ids are real 404s with `X-Robots-Tag: noindex`; `GET /game.html` (no id) 301s to `/`; `GET /game.html?id=local-kicau-mania` 301s straight to `/game?id=local-kicau-mania` with the query dropped, and following it resolves to a single 200 page; retired `gm-88448` returns 410 with `noindex` and links to active games.
+5. **Legacy shell hygiene** — `GET /game` and `GET /play` (no id) 301 to `/`; unknown ids are real 404s with `X-Robots-Tag: noindex`; `GET /game.html` (no id) 301s to `/`; `GET /game.html?id=local-kicau-mania` 301s straight to `/game?id=local-kicau-mania` with the query dropped, and following it resolves to a single 200 page; retired `gm-88448` returns 410 with `noindex` and links to active games.
 
 ### Determinism strategy
 
