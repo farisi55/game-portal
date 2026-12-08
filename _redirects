@@ -12,7 +12,8 @@
 #   /game?id=<id>&<extra>        -> 301 /game?id={id}  (one hop)
 #   /game?id=<valid>             -> 200 server-rendered page
 #   /game?id=<retired gm-/gp->   -> 410 Gone (noindex, links to active games)
-#   /game (no id)                -> 404
+#   /game (no id)                -> 301 /
+#   /play (no id)                -> 301 /
 #   /play/<id>(/*)               -> 301 /game?id={id}  (one hop; slug ignored)
 #
 # This file is only a fallback for a pure static deployment (plain asset

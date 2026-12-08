@@ -13,8 +13,8 @@
 //     canonical, Open Graph tags, JSON-LD VideoGame, and visible body copy.
 //   - /share/{id} serves OG tags.
 //   - /play/{id}/{slug} and /game.html?id={id} 301 to /game?id={id} in a
-//     single hop; missing/unknown ids are 404s; retired gm-/gp- ids are 410s
-//     (no indexable thin shells).
+//     single hop; /game and /play without an id 301 to /; unknown ids are
+//     404s; retired gm-/gp- ids are 410s (no indexable thin shells).
 //
 // Determinism strategy:
 //   - The external games feed is stubbed at the network layer (Playwright
@@ -331,10 +331,15 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
     const context = await browser.newContext({ ignoreHTTPSErrors: true });
 
     try {
-      // /game with no id: real 404, noindex, never a thin shell.
+      // /game with no id has no canonical destination: one hop to /.
       const noId = await context.request.get(`${baseUrl}/game`, { maxRedirects: 0 });
-      expect(noId.status()).toBe(404);
-      expect(noId.headers()['x-robots-tag']).toContain('noindex');
+      expect(noId.status()).toBe(301);
+      expect(new URL(noId.headers()['location']).pathname).toBe('/');
+
+      // /play with no id is not a page either: one hop to /.
+      const playNoId = await context.request.get(`${baseUrl}/play`, { maxRedirects: 0 });
+      expect(playNoId.status()).toBe(301);
+      expect(new URL(playNoId.headers()['location']).pathname).toBe('/');
 
       // /game.html with no id has no canonical destination: one hop to /.
       const htmlNoId = await context.request.get(`${baseUrl}/game.html`, { maxRedirects: 0 });

@@ -95,7 +95,7 @@ export function readSessionGames(key) {
   }
 }
 
-/** Writes the game list to sessionStorage so /play can reuse it. */
+/** Writes the game list to sessionStorage so the player page can reuse it. */
 export function writeSessionGames(key, games) {
   try {
     sessionStorage.setItem(key, JSON.stringify(games));

@@ -284,7 +284,9 @@ paths:
 
         The Worker always emits exactly one `301` to the canonical
         `/game?id={id}` URL. Following that redirect then applies the
-        `/game` contract (200/410/404/503).
+        `/game` contract (200/410/404/503). `/play` and `/play/` without an
+        id are not pages either: they `301` to `/` so they can never become
+        an indexable thin shell.
       parameters:
         - $ref: '#/components/parameters/GameId'
       responses:
@@ -296,14 +298,6 @@ paths:
                 type: string
                 format: uri
               example: https://gimboot.com/game?id=local-kicau-mania
-        '404':
-          description: |
-            `/play` without a game id. Branded noindex HTML.
-          headers:
-            X-Robots-Tag:
-              schema:
-                type: string
-                example: noindex, follow
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '429':
@@ -323,16 +317,16 @@ paths:
           Gimboot</title>`, meta description, `og:*` / `twitter:*`, exactly
           one absolute `<link rel="canonical">`, `<meta name="robots"
           content="index, follow, max-image-preview:large">`, JSON-LD
-          `VideoGame`, visible Indonesian “Tentang / Cara Bermain / Fitur”
-          body copy, a `Beranda > {Kategori} > {Game}` breadcrumb, 4–6
-          related `/game?id=` links (same-category first), and escaped
-          `gimboot-play-*` transport metas for `js/player.js`. The visible
-          copy is category-aware (eight genre profiles plus a default), not
-          one shared boilerplate template.
+          `VideoGame`, 150–250 words of visible Indonesian “Tentang / Cara
+          Bermain / Fitur” body copy, a `Beranda > {Kategori} > {Game}`
+          breadcrumb, 4–6 related `/game?id=` links (same-category first),
+          and escaped `gimboot-play-*` transport metas for `js/player.js`.
+          The visible copy is category-aware (eight genre profiles plus a
+          default), not one shared boilerplate template.
         - **Non-canonical spelling** (`/game/?id=`, any extra query parameter,
           different parameter order) → `301` to `/game?id={id}` in one hop,
           before any catalog lookup.
-        - **Missing `id`** → `404` (branded, noindex).
+        - **Missing `id`** (`/game`, `/game/`) → `301` to `/` in one hop.
         - **Retired third-party `id`** (`gm-*` / `gp-*` absent from the merged
           catalog) → `410 Gone` with `noindex, follow` and links to active
           games, so retired pages leave the index without becoming soft-404s.
@@ -386,18 +380,23 @@ paths:
                 </html>
         '301':
           description: |
-            Non-canonical spelling of a known game URL: trailing slash, any
-            extra query parameter, or a different parameter order. Redirects
-            to `/game?id={id}` with every other parameter dropped.
+            Non-canonical spelling of a known game URL (trailing slash, any
+            extra query parameter, or a different parameter order) redirects
+            to `/game?id={id}` with every other parameter dropped. Missing
+            `id` (`/game`, `/game/`) redirects to `/`.
           headers:
             Location:
               schema:
                 type: string
                 format: uri
-              example: https://gimboot.com/game?id=local-kicau-mania
+              examples:
+                canonicalGame:
+                  value: https://gimboot.com/game?id=local-kicau-mania
+                catalog:
+                  value: https://gimboot.com/
         '404':
           description: |
-            Missing `id` (`/game`) or an unknown non-feed id. Branded HTML
+            Unknown non-feed id while the catalog is available. Branded HTML
             with `X-Robots-Tag: noindex, follow`; no canonical.
           headers:
             X-Robots-Tag:
@@ -439,7 +438,9 @@ paths:
         `local-*` games merged with up to `CATALOG_MAX_NUM * 2` (400) feed
         games**. Only games with a valid `id`, `title`, and playable `url`
         are emitted, using the same catalog window as the `/game` resolver,
-        so every published loc resolves to a `200` page. Locations are
+        so every published loc resolves to a `200` page. Retired `gm-*` /
+        `gp-*` ids (absent from the active feed) are explicitly excluded and
+        can never be emitted as a `410` loc. Locations are
         always emitted as canonical `https://` URLs on `https://gimboot.com`
         — never `/play/...`, never a `.html` URL, and never with extra query
         parameters. IDs are deduplicated. Referenced by `robots.txt`.

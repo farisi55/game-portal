@@ -30,6 +30,7 @@ export const SITE_ROOT = `${SITE_ORIGIN}/`;
 
 const META_DESCRIPTION_MAX = 158;
 const BODY_DESCRIPTION_MAX = 700;
+const OVERVIEW_WORD_MAX = 110;
 const RELATED_GAMES_LIMIT = 6;
 
 /**
@@ -342,23 +343,31 @@ function buildGameSeo(game, { siteName, canonicalUrl }) {
   const rawDescription = plainText(game.description);
   const baseDescription =
     rawDescription || defaultDescription(game, category, siteName);
-  const longDescription = truncateText(
-    `${baseDescription} ${profile.focus}`,
-    BODY_DESCRIPTION_MAX
+  // Keep the overview comfortably inside the 150–250-word body-copy budget.
+  // The feed description is unique per game; the category focus and the
+  // title/category sentence give short or missing feed descriptions enough
+  // substance without turning the page into a keyword dump.
+  const overview = truncateWords(
+    `${baseDescription} ${profile.focus} ${game.title} masuk kategori ${category} di ${siteName} dan bisa dimainkan langsung di browser tanpa instal.`,
+    OVERVIEW_WORD_MAX
   );
+  const longDescription = truncateText(overview, BODY_DESCRIPTION_MAX);
   const description = truncateText(
     `${game.title}: ${longDescription} Main gratis tanpa download di ${siteName}.`,
     META_DESCRIPTION_MAX
   );
   const howToPlay = buildHowToPlay(game, category, siteName, profile);
+  const categoryNote = buildCategoryNote(game, category, siteName);
   const imageUrl = safeImageUrl(game.thumb);
 
   return {
     title,
     category,
     description,
+    overview,
     longDescription,
     howToPlay,
+    categoryNote,
     imageUrl,
     canonicalUrl,
     features: profile.features,
@@ -456,10 +465,12 @@ function buildBodySection(game, seo, { siteName, relatedGames }) {
 
   <h2 id="game-seo-title">Tentang ${title}</h2>
   <p class="game-seo__category"><strong>Kategori:</strong> ${category}</p>
-  <p>${escapeHtml(seo.longDescription)}</p>
+  <p class="game-seo__overview">${escapeHtml(seo.overview)}</p>
 
   <h2>Cara Bermain ${title}</h2>
-  <p>${escapeHtml(seo.howToPlay)}</p>
+  <p class="game-seo__how-to-play">${escapeHtml(seo.howToPlay)}</p>
+
+  <p class="game-seo__category-note">${escapeHtml(seo.categoryNote)}</p>
 
   <h2>Fitur ${title}</h2>
   <ul class="game-features">
@@ -496,6 +507,10 @@ function buildHowToPlay(game, category, siteName, profile) {
   return `Buka ${game.title} di ${siteName}, tekan tombol Play Now, lalu ${profile.controls}. ${profile.tip} Halaman game ${category} ini dimuat langsung di browser, jadi Anda bisa mulai bermain tanpa mengunduh atau memasang aplikasi.`;
 }
 
+function buildCategoryNote(game, category, siteName) {
+  return `Di ${siteName}, halaman ${game.title} ini merangkum game ${category} dari sisi ringkasan, kontrol, dan fitur. Bandingkan dengan tautan game ${category} terkait di bawah untuk menemukan variasi yang paling sesuai. Setiap halaman memakai URL kanonis yang sama sehingga mudah dibagikan.`;
+}
+
 function defaultDescription(game, category, siteName) {
   return `${game.title} adalah game ${category} gratis yang bisa dimainkan langsung di browser. Tanpa download, tanpa instal, dan tanpa registrasi — cukup buka halaman ini dan tekan Play Now di ${siteName}.`;
 }
@@ -523,6 +538,17 @@ function truncateText(text, maxLength) {
   const lastSpace = sliced.lastIndexOf(' ');
   const safeCut = lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced;
   return `${safeCut.trim()}…`;
+}
+
+/** Truncates on a word boundary so the overview stays inside a word budget. */
+function truncateWords(text, maxWords) {
+  const words = String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  if (words.length <= maxWords) return words.join(' ');
+  return `${words.slice(0, maxWords).join(' ')}…`;
 }
 
 export class SetTextContent {

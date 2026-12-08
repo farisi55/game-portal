@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.25
-changelog_version: 1.0.47
+knowledge_version: 1.6.26
+changelog_version: 1.0.48
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), dan Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), dan Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,37 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #041 — Ad-hoc: Audit Crawl/Indexing — Redirect Tanpa ID, SSR 150–250 Kata, Sitemap & Robots ✅
+- **Completed:** 2026-12-07
+- **Phase:** Ad-hoc (lanjutan Task #032/#033/#039/#040; audit menyeluruh Google Search Console untuk `https://gimboot.com`)
+- **Status:** OK
+- **Branch:** `main` (perubahan belum di-commit)
+- **Context:** Audit crawl/indexing menemukan empat celah yang masih bisa menghasilkan URL lemah di GSC: (1) `/game`, `/game/`, `/play`, dan `/play/` tanpa `id` masih 404 alih-alih mengarah ke katalog; (2) konten paragraf SSR `/game?id={id}` belum dijamin mencapai 150 kata untuk game dengan deskripsi feed pendek/kosong; (3) sitemap belum mengecualikan ID retired secara eksplisit dan belum diuji sebagai XML well-formed; (4) `robots.txt` belum menutup direktori `/vendor/` yang berisi aset EmulatorJS besar. Link internal, share URL, canonical, dan JSON-LD diverifikasi agar hanya memakai bentuk `/game?id={id}` atau `/`.
+- **Files modified:**
+  - `src/index.js` — `/game` dan `/game/` tanpa `id` serta `/play` dan `/play/` tanpa `id` kini `301` satu hop ke `/` (bukan 404); `handlePlayRoute` mengikuti kontrak yang sama. `handleSitemap()` membangun `activeFeedIds` dan mengecualikan ID `gm-`/`gp-` yang absen dari feed aktif secara eksplisit, selain filter `id`/`title`/`url` dan dedupe yang sudah ada.
+  - `functions/game.js` — `buildGameSeo()` menambah `overview` (dibatasi 110 kata) dan `categoryNote`; `buildBodySection()` merender paragraf overview, how-to-play, dan catatan kategori di dalam `#game-seo-content`, sehingga konten paragraf terlihat per game berada di 150–250 kata. `<h1 id="game-title">` dan `<h2>` tetap semantik; JSON-LD `VideoGame.url` tetap identik dengan canonical.
+  - `robots.txt` — menambah `Disallow: /vendor/`; `Allow: /` tetap berlaku dan `/play/` maupun `/game` tidak diblokir.
+  - `src/index.test.js` — ekspektasi 404 untuk `/game`/`/play` tanpa id diganti menjadi 301 `/`; tes baru untuk `/play` dan `/play/`, word count 150–250, `<h1>`/`<h2>`, JSON-LD `url` = canonical, link internal hanya `/game?id=`, dan XML sitemap well-formed tanpa URL legacy/retired.
+  - `e2e/full-flow.test.js` — `/game` dan `/play` tanpa id diuji sebagai 301 `/`; komentar kontrak diperbarui.
+  - `docs/api.yaml` — `/game` dan `/play` mendokumentasikan 301 `/` untuk request tanpa id; konten SSR 150–250 kata dan pengecualian ID retired di sitemap dicatat.
+  - `docs/manual-qa-checklist.md` — langkah legacy shell hygiene diperbarui.
+  - `README.md`, `knowledge.md`, `changelog.md` — kontrak routing, SSR, sitemap, dan robots diselaraskan.
+- **Acceptance criteria:**
+  - [x] Hanya `https://gimboot.com/` dan `https://gimboot.com/game?id={id}` yang merender 200 dan menjadi target canonical.
+  - [x] `/play/<id>(/*)`, `/game.html`, dan `/game?id=<id>&<extra>` masing-masing 301 satu hop ke canonical; ID retired `gm-`/`gp-` → 410.
+  - [x] `/game`, `/game/`, `/play`, dan `/play/` tanpa id → 301 `/`; tidak ada shell tipis yang bisa diindeks.
+  - [x] Semua link internal dan share URL memakai `/game?id={id}` atau `/` — tidak ada `/play/`, `game.html`, parameter ekstra, atau ID terhapus.
+  - [x] SSR `/game?id={id}` memuat 150–250 kata konten paragraf terlihat (overview, cara bermain/kontrol, kategori), `<h1>`/`<h2>` semantik, 4–6 link related `/game?id=`, dan JSON-LD `VideoGame` dengan `url` = canonical.
+  - [x] `/sitemap.xml` hanya berisi root + URL game aktif yang resolve 200; ID retired/410 tidak pernah masuk; XML well-formed.
+  - [x] `robots.txt` menambah `Disallow: /vendor/` tanpa memblokir `/play/` atau `/game`.
+- **Verification:** `npm test` — **211 tes lulus** (5 file); `npm run lint` — 0 error/0 warning. Matriks status Worker diverifikasi lewat unit test: `/` dan `/game?id=local-kicau-mania` → 200; `/game`, `/game/`, `/play`, `/play/` → 301 `/`; `/play/<id>`, `/game.html?id=`, `/game?id=&extra` → 301 canonical; `gm-88448`/`gm-92906` (absen dari feed) → 410; ID tak dikenal → 404; sitemap → 200 `application/xml` well-formed.
+- **Decisions made:**
+  - [ARCH] **D1 — URL kanonik tidak berubah**: tetap `/game?id={id}`. Audit ini memperbaiki sinyal crawl (redirect, konten, sitemap, robots), bukan menambah bentuk URL baru.
+  - [ARCH] **D2 — request tanpa id kembali ke katalog**: `/game` dan `/play` tanpa id tidak punya canonical yang masuk akal; 301 `/` lebih baik daripada 404 yang bisa memicu soft-404/duplikat.
+  - [ARCH] **D3 — batas kata eksplisit**: overview dibatasi 110 kata dan tiga paragraf inti dijamin 150–250 kata, sehingga halaman dengan deskripsi feed pendek tetap memenuhi ambang konten tanpa melewati batas.
+  - [ARCH] **D4 — sitemap aktif-only**: ID retired dikecualikan eksplisit dari sitemap meskipun secara konstruksi sudah absen dari `games`, agar kontrak 410 vs sitemap tidak bisa drift di masa depan.
+- **Knowledge drift:** `knowledge.md` v1.6.25 → **v1.6.26**; `changelog.md` v1.0.47 → **v1.0.48**.
 
 ### Task #040 — Ad-hoc: GSC Duplicate Canonical — Unique SSR per Game & Active-Only Sitemap ✅
 - **Completed:** 2026-12-03

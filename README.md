@@ -34,7 +34,8 @@ Browser
   ├─ GET /game?id={id}             → src/index.js  (server-rendered SEO player page; canonical)
   ├─ GET /play/{id}/{slug}         → 301 → /game?id={id}  (legacy, one hop)
   ├─ GET /game.html?id={id}        → 301 → /game?id={id}  (legacy, one hop)
-  ├─ GET /game (no id / unknown)   → 404 (branded, noindex); retired gm-/gp- id → 410 Gone
+  ├─ GET /game or /play (no id)    → 301 → /  (catalog; never a thin shell)
+  ├─ GET /game?id={unknown}        → 404 (branded, noindex); retired gm-/gp- id → 410 Gone
   ├─ GET /share/{id}               → src/index.js  (OG-tagged share page for a specific score)
   ├─ GET /api/games, /api/search, /api/health
   │                                 → src/index.js  (Cloudflare Worker, rate-limited)
@@ -59,7 +60,7 @@ Every game gets its own real, crawlable URL — e.g. `gimboot.com/game?id=gp-O66
 
 `src/index.js` resolves the id server-side, fetches the existing (noindex) `game.html` shell through the asset binding, then transforms it in place with Cloudflare's native **HTMLRewriter** (a streaming HTML parser, not string splicing) before the response reaches a browser or crawler: `<title>`, `<meta name="description">`, Open Graph/Twitter Card tags, a single absolute `<link rel="canonical">`, JSON-LD `VideoGame`, visible Indonesian “About / How to play / Features” copy, and links to related `/game?id={id}` pages are all generated per game. The visible copy is deliberately not one shared template: `functions/game.js` selects one of eight category profiles so the description angle, controls, tips, and feature bullets differ by genre, adds a `Beranda > {Category} > {Game}` breadcrumb, and renders 4–6 internal links that prioritise games in the same category. A small set of escaped `meta` tags also carries the resolved game data so `js/player.js` can load the right game without another lookup.
 
-`/play/{id}/{slug}` and `/game.html?id={id}` are **legacy URLs only**. The Worker issues exactly one 301 to the canonical `/game?id={id}` URL; any extra query parameter on `/game` is stripped by the same single 301. Missing/unknown IDs are real 404s, retired third-party IDs (`gm-*`/`gp-*` no longer in the feed) return **410 Gone** with `noindex, follow` and links to active games, and a feed outage returns 503 so a valid game is never deindexed. There is deliberately no redirect chain.
+`/play/{id}/{slug}` and `/game.html?id={id}` are **legacy URLs only**. The Worker issues exactly one 301 to the canonical `/game?id={id}` URL; any extra query parameter on `/game` is stripped by the same single 301. `/game` and `/play` without an `id` 301 to `/` instead of rendering a thin shell. Unknown IDs are real 404s, retired third-party IDs (`gm-*`/`gp-*` no longer in the feed) return **410 Gone** with `noindex, follow` and links to active games, and a feed outage returns 503 so a valid game is never deindexed. There is deliberately no redirect chain.
 
 `js/utils.js`'s `buildPlayUrl()` generates the canonical form client-side, and `games/shared/ui-share.js` uses the same `https://gimboot.com/game?id={id}` form for score shares.
 
@@ -127,7 +128,7 @@ run_worker_first = ["/*"]
 ```
 gimboot/
 ├── index.html                   Catalog landing page — grid, search, category tabs
-├── game.html                    Noindex shell template for /game?id=; direct legacy requests 301/404/410 via the Worker
+├── game.html                    Noindex shell template for /game?id=; direct legacy requests 301/410 via the Worker
 ├── 404.html                     Branded noindex 404 document (served by the Worker, no canonical injected)
 ├── _redirects                   Static-hosting fallback only (`/index.html` → `/`); the Worker owns all other redirects
 ├── manifest.json                PWA manifest — name "Gimboot", pixel icons
@@ -135,7 +136,7 @@ gimboot/
 ├── favicon.svg                  Official favicon — wired into index.html/game.html
 ├── icon-192.png / icon-512.png  Raster icons for home-screen install (incl. maskable)
 ├── ads.txt                      GameMonetize / GamePix ad-network verification
-├── robots.txt                   Points crawlers at /sitemap.xml
+├── robots.txt                   Allows public pages, disallows /vendor/, points crawlers at /sitemap.xml
 ├── _headers                     Fallback security headers (the Worker applies the real CSP per-response)
 ├── wrangler.toml                Worker + static-assets + [previews] config
 ├── package.json                 Dev tooling only (test/lint/build scripts) — no bundler
@@ -221,7 +222,7 @@ Pawzle Maze is a first-party, static HTML5 maze puzzle hosted in `games/pawzle-m
 
 ## Testing
 
-- **Unit** — Vitest (`npm test`): Worker routes, redirects, category-specific SSR, and escaping in `src/index.test.js`, plus `js/` suites for utils, state, catalog, and the ad loader (**206 tests**, including SSR/canonical/JSON-LD coverage for `/game?id=`, category-specific SSR copy, 4–6 same-category related links, the `/play` → `/game` redirect, the 410/404 retirement contract, and a sitemap check that every loc resolves 200).
+- **Unit** — Vitest (`npm test`): Worker routes, redirects, category-specific SSR, and escaping in `src/index.test.js`, plus `js/` suites for utils, state, catalog, and the ad loader (**211 tests**, including SSR/canonical/JSON-LD coverage for `/game?id=`, category-specific SSR copy of 150–250 words, 4–6 same-category related links, 301s from `/game` and `/play` without an id, the `/play` → `/game` redirect, the 410/404 retirement contract, and a sitemap check that every loc resolves 200 with well-formed XML).
 - **E2E** — Playwright (`npm run test:e2e`): catalog→game flow (`e2e/full-flow.test.js`) and the emulator upload flow (`e2e/emulator-flow.test.js`).
 - **Load** — k6 suites under `loadtest/` (smoke, 1,000-VU capacity, cache-cold herd); latest results in `loadtest/RESULTS.md`.
 - **Gates** — `npm run build` = lint + unit tests + high/critical CVE scan; a Husky pre-commit hook enforces checks locally. Manual QA for the Canvas games uses `docs/manual-qa-checklist.md`.
