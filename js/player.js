@@ -1,5 +1,12 @@
 import { CONFIG } from './config.js';
-import { buildPlayUrl, isAllowedEmbedUrl, readSessionGames, fetchGameCatalog } from './utils.js';
+import {
+  buildPlayUrl,
+  isAllowedEmbedUrl,
+  isLocalGamePath,
+  readSessionGames,
+  fetchGameCatalog,
+  safeImageUrl,
+} from './utils.js';
 import { saveRecent, toggleFavorite, isFavorite } from './state.js';
 
 // The canonical player route is /game?id={id}. The Worker resolves the
@@ -104,6 +111,7 @@ async function init() {
   }
 
   els.iframe.allow = allowAttributeFor(gameId);
+  els.iframe.setAttribute('sandbox', sandboxAttributeFor(embedUrl));
   els.iframe.title = title;
   setupFavorite();
 
@@ -173,6 +181,56 @@ function allowAttributeFor(id) {
     return 'autoplay; fullscreen; focus-without-user-activation; monetization';
   }
   return 'autoplay; fullscreen';
+}
+
+/**
+ * Sandbox tokens are chosen per embed source. The iframe starts with the
+ * conservative default in game.html (scripts + same-origin) and is upgraded
+ * only after the URL has passed the exact-host allowlist check above.
+ *
+ * - Local games: scripts + same-origin. They need localStorage for scores and
+ *   same-origin access for the parent postMessage bridge.
+ * - GameMonetize: scripts + same-origin (its SDK), popups (ads/store links),
+ *   pointer lock, and user-activated top navigation. Unrestricted
+ *   `allow-top-navigation` is deliberately never granted.
+ * - GamePix: scripts + same-origin + popups + pointer lock. Its embed does not
+ *   need top navigation.
+ *
+ * Fullscreen/autoplay are permission-policy features controlled by the
+ * iframe `allow` attribute, not sandbox tokens.
+ */
+function sandboxAttributeFor(url) {
+  if (isLocalGamePath(url)) {
+    return 'allow-scripts allow-same-origin';
+  }
+
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host === 'html5.gamemonetize.co') {
+      return [
+        'allow-scripts',
+        'allow-same-origin',
+        'allow-popups',
+        'allow-popups-to-escape-sandbox',
+        'allow-pointer-lock',
+        'allow-top-navigation-by-user-activation',
+      ].join(' ');
+    }
+    if (host === 'play.gamepix.com') {
+      return [
+        'allow-scripts',
+        'allow-same-origin',
+        'allow-popups',
+        'allow-popups-to-escape-sandbox',
+        'allow-pointer-lock',
+      ].join(' ');
+    }
+  } catch {
+    // Fall through to the most restrictive value; init() already rejects
+    // malformed URLs before this point.
+  }
+
+  return '';
 }
 
 function showPlayerError() {
@@ -345,7 +403,7 @@ function createRelatedCardElement(relatedGame) {
   thumbWrap.className = 'game-card__thumb-wrap';
   const image = document.createElement('img');
   image.className = 'game-card__thumb';
-  image.src = String(relatedGame.thumb ?? '');
+  image.src = safeImageUrl(relatedGame.thumb, CONFIG.ALLOWED_IMAGE_HOSTS);
   image.alt = `Main Game ${String(relatedGame.title ?? '')} Gratis Tanpa Install`;
   image.loading = 'lazy';
   image.width = 512;

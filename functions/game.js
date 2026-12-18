@@ -33,6 +33,11 @@ const BODY_DESCRIPTION_MAX = 700;
 const OVERVIEW_WORD_MAX = 110;
 const RELATED_GAMES_LIMIT = 6;
 
+// Active hosts verified against the live GameMonetize/GamePix feeds. Keep in
+// sync with js/config.js. Exact hosts only — no suffix/wildcard matching.
+export const ALLOWED_EMBED_HOSTS = ['html5.gamemonetize.co', 'play.gamepix.com'];
+export const ALLOWED_IMAGE_HOSTS = ['img.gamemonetize.com', 'img.gamepix.com'];
+
 /**
  * Category-specific copy used by the SSR renderer. Each profile supplies the
  * "about" angle, control summary, tips, and feature bullets for one broad
@@ -277,18 +282,102 @@ export function absoluteUrl(maybeRelative, origin = SITE_ORIGIN) {
   }
 }
 
-/** Resolves an image URL and falls back to the site icon for unsafe values. */
-export function safeImageUrl(maybeRelative, origin = SITE_ORIGIN) {
-  const absolute = absoluteUrl(maybeRelative, origin);
-  try {
-    const parsed = new URL(absolute);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-  } catch {
-    // fall through to the default icon
+/** True when a string contains control characters or a backslash. */
+function hasUnsafePathChars(raw) {
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f || code === 0x5c) return true;
   }
-  return `${origin}/icon-512.png`;
+  return false;
+}
+
+/**
+ * True for our own root-relative asset paths (e.g. /games/x/thumb.svg).
+ * Rejects protocol-relative URLs, backslash tricks, control characters, and
+ * anything carrying a scheme.
+ */
+function isSafeLocalPath(rawUrl) {
+  if (typeof rawUrl !== 'string') return false;
+  const raw = rawUrl.trim();
+  if (!raw) return false;
+  if (hasUnsafePathChars(raw)) return false;
+  if (raw.startsWith('//')) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) return false;
+  if (/%2e|%2f|%5c/i.test(raw)) return false;
+  if (!raw.startsWith('/') && !raw.startsWith('games/')) return false;
+  try {
+    const parsed = new URL(raw, SITE_ORIGIN);
+    return parsed.origin === new URL(SITE_ORIGIN).origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Same-origin path that stays inside the first-party /games/ directory. */
+function isSafeLocalGamePath(rawUrl) {
+  if (!isSafeLocalPath(rawUrl)) return false;
+  try {
+    return new URL(String(rawUrl).trim(), SITE_ORIGIN).pathname.startsWith('/games/');
+  } catch {
+    return false;
+  }
+}
+
+/** Exact https host match with no credentials or non-default port. */
+export function isAllowedHttpsUrl(rawUrl, allowedHosts = ALLOWED_EMBED_HOSTS) {
+  if (typeof rawUrl !== 'string') return false;
+  const raw = rawUrl.trim();
+  if (!raw || raw.startsWith('//')) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password || parsed.port) return false;
+    return allowedHosts.includes(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns a safe iframe embed URL for the SSR meta tag: a first-party game
+ * path or an exact allowlisted https host. Anything else becomes ''.
+ */
+export function safeEmbedUrl(rawUrl) {
+  if (isSafeLocalGamePath(rawUrl)) return rawUrl.trim();
+  if (isAllowedHttpsUrl(rawUrl, ALLOWED_EMBED_HOSTS)) return rawUrl.trim();
+  return '';
+}
+
+/**
+ * Resolves an image URL and falls back to the site icon for unsafe values.
+ * Only first-party root-relative paths and exact allowlisted https image
+ * hosts are accepted; http:, javascript:, data:, credentials, and custom
+ * ports are rejected.
+ */
+export function safeImageUrl(maybeRelative, origin = SITE_ORIGIN) {
+  const fallback = `${origin}/icon-512.png`;
+  if (typeof maybeRelative !== 'string') return fallback;
+  const raw = maybeRelative.trim();
+  if (!raw) return fallback;
+
+  if (isSafeLocalPath(raw)) {
+    try {
+      const parsed = new URL(raw, origin);
+      if (parsed.origin === new URL(origin).origin) return parsed.toString();
+    } catch {
+      // fall through to the default icon
+    }
+    return fallback;
+  }
+
+  if (isAllowedHttpsUrl(raw, ALLOWED_IMAGE_HOSTS)) {
+    try {
+      return new URL(raw).toString();
+    } catch {
+      // fall through to the default icon
+    }
+  }
+  return fallback;
 }
 
 /**
@@ -384,6 +473,11 @@ function resolveCategoryProfile(category) {
 }
 
 function buildHeadExtra(game, seo, { origin, siteName }) {
+  const playerEmbedUrl = safeEmbedUrl(game.url);
+  // Keep first-party thumbs root-relative for the client player (so stored
+  // favorites stay same-origin paths); feed thumbs are already validated.
+  const playerImageUrl =
+    isSafeLocalGamePath(game.thumb) ? String(game.thumb).trim() : seo.imageUrl;
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -429,10 +523,10 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
     `<meta name="twitter:image" content="${escapeHtmlAttr(seo.imageUrl)}">`,
     `<meta name="twitter:image:alt" content="${escapeHtmlAttr(`${game.title} — ${siteName}`)}">`,
     `<meta name="gimboot-play-id" content="${escapeHtmlAttr(game.id)}">`,
-    `<meta name="gimboot-play-url" content="${escapeHtmlAttr(game.url || '')}">`,
+    `<meta name="gimboot-play-url" content="${escapeHtmlAttr(playerEmbedUrl)}">`,
     `<meta name="gimboot-play-title" content="${escapeHtmlAttr(game.title)}">`,
     `<meta name="gimboot-play-category" content="${escapeHtmlAttr(game.category || '')}">`,
-    `<meta name="gimboot-play-image" content="${escapeHtmlAttr(seo.imageUrl)}">`,
+    `<meta name="gimboot-play-image" content="${escapeHtmlAttr(playerImageUrl)}">`,
     `<meta name="gimboot-play-width" content="${escapeHtmlAttr(game.width ?? '')}">`,
     `<meta name="gimboot-play-height" content="${escapeHtmlAttr(game.height ?? '')}">`,
     `<script type="application/ld+json">${escapeJsonLd(jsonLd)}</script>`,

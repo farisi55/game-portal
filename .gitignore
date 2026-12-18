@@ -3,7 +3,8 @@
 .wrangler-dry-run/
 .kilo/
 .serena/
-.env
+.env*
+.dev.vars*
 *.pem
 *.key
 *.p12
@@ -12,4 +13,3 @@ node_modules/
 coverage/
 .freebuff/
 .vscode/
-

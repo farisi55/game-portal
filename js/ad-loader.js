@@ -6,10 +6,13 @@
 // remains fully playable. Errors from ad networks are silently caught to
 // prevent unhandled exceptions from breaking the page.
 //
-// Usage:
-//   import { loadScriptWithTimeout } from '/js/ad-loader.js';
-//   loadScriptWithTimeout('https://example.com/ad.js');
+// Only an exact https host from CONFIG.ALLOWED_AD_SCRIPT_HOSTS is accepted;
+// http:, protocol-relative, javascript:, data:, credentials, and custom ports
+// are rejected before a <script> element is ever created.
 // ============================================================================
+
+import { CONFIG } from './config.js';
+import { isAllowedHttpsUrl } from './utils.js';
 
 /** Default maximum time (ms) to wait for an ad script before giving up. */
 const DEFAULT_TIMEOUT_MS = 3000;
@@ -28,7 +31,11 @@ export function loadScriptWithTimeout(src, options = {}) {
   const { timeout = DEFAULT_TIMEOUT_MS, container = document.head } = options;
 
   return new Promise((resolve) => {
-    if (!src || typeof document === 'undefined') {
+    if (
+      !src ||
+      typeof document === 'undefined' ||
+      !isAllowedHttpsUrl(src, CONFIG.ALLOWED_AD_SCRIPT_HOSTS)
+    ) {
       resolve(false);
       return;
     }

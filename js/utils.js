@@ -53,34 +53,74 @@ export function buildPlayUrl(game) {
 /**
  * True for a same-origin path under games/ (our own locally-hosted games,
  * e.g. /games/kicau-mania/index.html), with or without a leading slash.
- * Rejects protocol-relative ("//host/...") and anything with a scheme
- * ("https:", "javascript:", "data:" etc.) before treating a string as a
- * safe local path — such a path can never resolve to a different origin,
- * so it can't be used to frame an arbitrary external site the way an
- * absolute URL could.
+ * Rejects protocol-relative ("//host/..."), control/backslash tricks, and
+ * anything with a scheme ("https:", "javascript:", "data:" etc.) before
+ * treating a string as a safe local path — such a path can never resolve to
+ * a different origin, so it can't be used to frame an arbitrary external
+ * site the way an absolute URL could.
  */
-function isLocalGamePath(rawUrl) {
-  if (typeof rawUrl !== 'string' || rawUrl.startsWith('//')) return false;
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl)) return false;
-  return rawUrl.startsWith('games/') || rawUrl.startsWith('/games/');
+export function isLocalGamePath(rawUrl) {
+  if (typeof rawUrl !== 'string') return false;
+  const raw = rawUrl.trim();
+  if (!raw || raw.startsWith('//')) return false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f || code === 0x5c) return false;
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) return false;
+  if (/%2e|%2f|%5c/i.test(raw)) return false;
+  try {
+    const parsed = new URL(raw, 'https://local.invalid');
+    if (parsed.origin !== 'https://local.invalid') return false;
+    return parsed.pathname.startsWith('/games/');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Exact https host match with no credentials or non-default port. Unlike a
+ * suffix match, this can never accept `evil.example.com` for `example.com`.
+ */
+export function isAllowedHttpsUrl(rawUrl, allowedHosts = []) {
+  if (typeof rawUrl !== 'string') return false;
+  const raw = rawUrl.trim();
+  if (!raw || raw.startsWith('//')) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return false;
+    if (parsed.username || parsed.password || parsed.port) return false;
+    const host = parsed.hostname.toLowerCase();
+    return allowedHosts.some((allowed) => String(allowed).toLowerCase() === host);
+  } catch {
+    return false;
+  }
 }
 
 /**
  * Confirms an embed URL is safe to assign to an <iframe src>: either one of
  * our own local games (same-origin, always allowed) or an absolute https URL
- * whose hostname is on the allowed list.
+ * whose hostname exactly matches the allowed list.
  */
-export function isAllowedEmbedUrl(rawUrl, allowedHosts) {
+export function isAllowedEmbedUrl(rawUrl, allowedHosts = []) {
   if (isLocalGamePath(rawUrl)) return true;
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'https:') return false;
-    return allowedHosts.some(
-      (host) => parsed.hostname === host || parsed.hostname.endsWith(`.${host}`)
-    );
-  } catch {
-    return false;
-  }
+  return isAllowedHttpsUrl(rawUrl, allowedHosts);
+}
+
+/** Confirms a thumbnail URL is either a local /games/ path or an allowed host. */
+export function isAllowedImageUrl(rawUrl, allowedHosts = []) {
+  if (isLocalGamePath(rawUrl)) return true;
+  return isAllowedHttpsUrl(rawUrl, allowedHosts);
+}
+
+/**
+ * Returns a thumbnail URL that is safe to assign to <img src>. Feed data is
+ * untrusted, so invalid/missing values fall back to the local site icon.
+ */
+export function safeImageUrl(rawUrl, allowedHosts = [], fallback = '/icon-512.png') {
+  const raw = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (raw && isAllowedImageUrl(raw, allowedHosts)) return raw;
+  return fallback;
 }
 
 /** Reads the cached game list from sessionStorage, if present and valid. */

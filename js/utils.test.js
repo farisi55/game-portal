@@ -5,6 +5,10 @@ import {
   slugify,
   buildPlayUrl,
   isAllowedEmbedUrl,
+  isAllowedImageUrl,
+  isAllowedHttpsUrl,
+  isLocalGamePath,
+  safeImageUrl,
   readSessionGames,
   writeSessionGames,
   fetchGameCatalog,
@@ -184,8 +188,17 @@ describe('js/utils.js', () => {
       expect(isAllowedEmbedUrl('https://example.com/game', allowedHosts)).toBe(true);
     });
 
-    it('returns true for allowed hostname with subdomain', () => {
-      expect(isAllowedEmbedUrl('https://sub.example.com/game', allowedHosts)).toBe(true);
+    it('rejects subdomains and suffix-spoofed hosts (exact match only)', () => {
+      expect(isAllowedEmbedUrl('https://sub.example.com/game', allowedHosts)).toBe(false);
+      expect(isAllowedEmbedUrl('https://evil-gamepix.com/game', allowedHosts)).toBe(false);
+      expect(isAllowedEmbedUrl('https://gamepix.com.evil.com/game', allowedHosts)).toBe(false);
+    });
+
+    it('rejects credentials and custom ports', () => {
+      expect(isAllowedEmbedUrl('https://user:pass@example.com/game', allowedHosts)).toBe(false);
+      expect(isAllowedEmbedUrl('https://example.com:8443/game', allowedHosts)).toBe(false);
+      expect(isAllowedHttpsUrl('https://example.com/game', allowedHosts)).toBe(true);
+      expect(isAllowedHttpsUrl('https://user:pass@example.com/game', allowedHosts)).toBe(false);
     });
 
     it('returns false for non-https protocol', () => {
@@ -201,6 +214,45 @@ describe('js/utils.js', () => {
     it('returns false for malformed URL', () => {
       expect(isAllowedEmbedUrl('not-a-url', allowedHosts)).toBe(false);
       expect(isAllowedEmbedUrl('', allowedHosts)).toBe(false);
+    });
+  });
+
+  describe('isAllowedImageUrl / safeImageUrl', () => {
+    const imageHosts = ['img.gamemonetize.com', 'img.gamepix.com'];
+
+    it('accepts local /games/ paths and exact allowed image hosts', () => {
+      expect(isAllowedImageUrl('/games/kicau-mania/thumb.svg', imageHosts)).toBe(true);
+      expect(isAllowedImageUrl('https://img.gamemonetize.com/a.png', imageHosts)).toBe(true);
+      expect(isAllowedImageUrl('https://img.gamepix.com/b.png', imageHosts)).toBe(true);
+    });
+
+    it('rejects non-https, data:, javascript:, and out-of-allowlist hosts', () => {
+      expect(isAllowedImageUrl('http://img.gamepix.com/b.png', imageHosts)).toBe(false);
+      expect(isAllowedImageUrl('javascript:alert(1)', imageHosts)).toBe(false);
+      expect(isAllowedImageUrl('data:image/svg+xml,<svg/>', imageHosts)).toBe(false);
+      expect(isAllowedImageUrl('https://evil.com/a.png', imageHosts)).toBe(false);
+      expect(isAllowedImageUrl('https://img.gamepix.com.evil.com/a.png', imageHosts)).toBe(false);
+    });
+
+    it('falls back to /icon-512.png for invalid thumbnails but preserves valid ones', () => {
+      expect(safeImageUrl('https://img.gamemonetize.com/a.png', imageHosts)).toBe(
+        'https://img.gamemonetize.com/a.png'
+      );
+      expect(safeImageUrl('/games/kicau-mania/thumb.svg', imageHosts)).toBe(
+        '/games/kicau-mania/thumb.svg'
+      );
+      expect(safeImageUrl('javascript:alert(1)', imageHosts)).toBe('/icon-512.png');
+      expect(safeImageUrl('https://example.com/a.png', imageHosts)).toBe('/icon-512.png');
+      expect(safeImageUrl('', imageHosts)).toBe('/icon-512.png');
+    });
+
+    it('rejects local path traversal/control/backslash tricks', () => {
+      expect(isLocalGamePath('/games/../api/games')).toBe(false);
+      expect(isLocalGamePath('/games/%2e%2e/api/games')).toBe(false);
+      expect(isLocalGamePath('/games\\evil')).toBe(false);
+      expect(isLocalGamePath('//evil.com/games/x')).toBe(false);
+      expect(isLocalGamePath('https://evil.com/games/x')).toBe(false);
+      expect(isLocalGamePath('/games/\u0000x')).toBe(false);
     });
   });
 

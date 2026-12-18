@@ -55,14 +55,14 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/ad.js');
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/ad.js');
 
     // Simulate successful load
     script.onload();
 
     const result = await promise;
     expect(result).toBe(true);
-    expect(script.src).toBe('https://example.com/ad.js');
+    expect(script.src).toBe('https://api.gamemonetize.com/ad.js');
     expect(script.async).toBe(true);
     expect(appendSpy).toHaveBeenCalledTimes(1);
   });
@@ -71,7 +71,7 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/bad.js');
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/bad.js');
 
     // Simulate load error
     script.onerror();
@@ -86,7 +86,7 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/slow.js', {
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/slow.js', {
       timeout: 3000,
     });
 
@@ -112,7 +112,7 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/ad.js');
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/ad.js');
 
     // At 2999ms — should NOT have timed out yet
     vi.advanceTimersByTime(2999);
@@ -133,7 +133,7 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/ad.js', {
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/ad.js', {
       timeout: 1000,
     });
 
@@ -153,7 +153,7 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/ad.js', {
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/ad.js', {
       container,
     });
 
@@ -170,7 +170,7 @@ describe('loadScriptWithTimeout', () => {
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/ad.js', {
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/ad.js', {
       timeout: 1000,
     });
 
@@ -189,13 +189,43 @@ describe('loadScriptWithTimeout', () => {
     vi.useRealTimers();
   });
 
+  it('rejects disallowed hosts, schemes, credentials, and custom ports before creating a script', async () => {
+    const bad = [
+      'https://example.com/ad.js',
+      'https://evil.api.gamemonetize.com/ad.js',
+      'http://api.gamemonetize.com/ad.js',
+      'javascript:alert(1)',
+      'data:text/javascript,alert(1)',
+      '//api.gamemonetize.com/ad.js',
+      'https://user:pass@api.gamemonetize.com/ad.js',
+      'https://api.gamemonetize.com:8443/ad.js',
+    ];
+    for (const src of bad) {
+      expect(await loadScriptWithTimeout(src)).toBe(false);
+    }
+    expect(document.createElement).not.toHaveBeenCalled();
+    expect(appendSpy).not.toHaveBeenCalled();
+  });
+
+  it('allows the verified GamePix ad SDK host', async () => {
+    vi.useFakeTimers();
+    const script = createMockScript();
+    document.createElement.mockReturnValueOnce(script);
+
+    const promise = loadScriptWithTimeout('https://play.gamepix.com/sdk.js');
+    script.onload();
+    await expect(promise).resolves.toBe(true);
+    expect(script.src).toBe('https://play.gamepix.com/sdk.js');
+    vi.useRealTimers();
+  });
+
   it('does not fire resolve twice (timeout after onload)', async () => {
     vi.useFakeTimers();
 
     const script = createMockScript();
     document.createElement.mockReturnValueOnce(script);
 
-    const promise = loadScriptWithTimeout('https://example.com/ad.js', {
+    const promise = loadScriptWithTimeout('https://api.gamemonetize.com/ad.js', {
       timeout: 1000,
     });
 
