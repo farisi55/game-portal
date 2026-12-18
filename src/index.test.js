@@ -21,7 +21,15 @@ import worker, {
   parseGameMonetizeFeed,
   decodeEntities,
   isLoopbackHost,
+  isSensitivePath,
 } from './index.js';
+import {
+  safeEmbedUrl,
+  safeImageUrl,
+  isAllowedHttpsUrl,
+  ALLOWED_EMBED_HOSTS,
+  ALLOWED_IMAGE_HOSTS,
+} from '../functions/game.js';
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -34,8 +42,8 @@ const GM_XML_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
     <id>100</id>
     <title>Puzzle Adventure</title>
     <category>Puzzle</category>
-    <url>https://example.com/pa</url>
-    <thumb>https://example.com/pa.png</thumb>
+    <url>https://html5.gamemonetize.co/pa</url>
+    <thumb>https://img.gamemonetize.com/pa.png</thumb>
     <width>800</width>
     <height>600</height>
   </item>
@@ -43,8 +51,8 @@ const GM_XML_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
     <id>200</id>
     <title>Racing &amp; Fury</title>
     <category>Racing</category>
-    <url>https://example.com/rf</url>
-    <thumb>https://example.com/rf.png</thumb>
+    <url>https://html5.gamemonetize.co/rf</url>
+    <thumb>https://img.gamemonetize.com/rf.png</thumb>
     <width>1280</width>
     <height>720</height>
   </item>
@@ -53,8 +61,8 @@ const GM_XML_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
 
 const GP_JSON_FIXTURE = {
   items: [
-    { id: '300', title: 'Space Explorer', category: 'adventure', url: 'https://example.com/se', banner_image: 'https://example.com/se.png', width: 960, height: 640 },
-    { id: '400', title: 'Kicau Mania Remastered', category: 'arcade', url: 'https://example.com/km', image: 'https://example.com/km.png', width: 360, height: 640 },
+    { id: '300', title: 'Space Explorer', category: 'adventure', url: 'https://play.gamepix.com/se', banner_image: 'https://img.gamepix.com/se.png', width: 960, height: 640 },
+    { id: '400', title: 'Kicau Mania Remastered', category: 'arcade', url: 'https://play.gamepix.com/km', image: 'https://img.gamepix.com/km.png', width: 360, height: 640 },
   ],
 };
 
@@ -552,7 +560,7 @@ describe('parseGameMonetizeFeed', () => {
 
   it('skips items missing required fields', () => {
     const xml = `<rss><channel>
-      <item><id>1</id><title>Good</title><url>http://ok.com</url></item>
+      <item><id>1</id><title>Good</title><url>https://html5.gamemonetize.co/ok</url></item>
       <item><id>2</id></item>
     </channel></rss>`;
     const games = parseGameMonetizeFeed(xml);
@@ -569,7 +577,7 @@ describe('parseGameMonetizeFeed', () => {
 
   it('defaults category to "Arcade" when missing', () => {
     const xml = `<rss><channel>
-      <item><id>1</id><title>No Category</title><url>http://ok.com</url></item>
+      <item><id>1</id><title>No Category</title><url>https://html5.gamemonetize.co/ok</url></item>
     </channel></rss>`;
     const games = parseGameMonetizeFeed(xml);
     expect(games[0].category).toBe('Arcade');
@@ -802,8 +810,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <id>xss1</id>
             <title>${malicious}</title>
             <category>Arcade</category>
-            <url>https://example.com/xss1</url>
-            <thumb>https://example.com/xss1.png</thumb>
+            <url>https://html5.gamemonetize.co/xss1</url>
+            <thumb>https://img.gamemonetize.com/xss1.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -828,8 +836,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <id>xss2</id>
             <title>${malicious}</title>
             <category>Arcade</category>
-            <url>https://example.com/xss2</url>
-            <thumb>https://example.com/xss2.png</thumb>
+            <url>https://html5.gamemonetize.co/xss2</url>
+            <thumb>https://img.gamemonetize.com/xss2.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -854,8 +862,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <id>xss3</id>
             <title>${malicious}</title>
             <category>Arcade</category>
-            <url>https://example.com/xss3</url>
-            <thumb>https://example.com/xss3.png</thumb>
+            <url>https://html5.gamemonetize.co/xss3</url>
+            <thumb>https://img.gamemonetize.com/xss3.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -899,8 +907,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <id>play-xss1</id>
             <title>${malicious}</title>
             <category>Arcade</category>
-            <url>https://example.com/px1</url>
-            <thumb>https://example.com/px1.png</thumb>
+            <url>https://html5.gamemonetize.co/px1</url>
+            <thumb>https://img.gamemonetize.com/px1.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -925,8 +933,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <id>play-xss2</id>
             <title>${malicious}</title>
             <category>Arcade</category>
-            <url>https://example.com/px2</url>
-            <thumb>https://example.com/px2.png</thumb>
+            <url>https://html5.gamemonetize.co/px2</url>
+            <thumb>https://img.gamemonetize.com/px2.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -953,8 +961,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <id>play-xss3</id>
             <title>${malicious}</title>
             <category>Arcade</category>
-            <url>https://example.com/px3</url>
-            <thumb>https://example.com/px3.png</thumb>
+            <url>https://html5.gamemonetize.co/px3</url>
+            <thumb>https://img.gamemonetize.com/px3.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -1114,8 +1122,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
             <title>Description Game</title>
             <category>Puzzle</category>
             <description>Susun balok warna dan pecahkan teka-teki.</description>
-            <url>https://example.com/desc</url>
-            <thumb>https://example.com/desc.png</thumb>
+            <url>https://html5.gamemonetize.co/desc</url>
+            <thumb>https://img.gamemonetize.com/desc.png</thumb>
           </item></channel></rss>`;
           return makeGameMonetizeResponse(xml);
         }
@@ -1412,8 +1420,8 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
         <id>${id}</id>
         <title>Puzzle ${id}</title>
         <category>Puzzle</category>
-        <url>https://example.com/p${id}</url>
-        <thumb>https://example.com/p${id}.png</thumb>
+        <url>https://html5.gamemonetize.co/p${id}</url>
+        <thumb>https://img.gamemonetize.com/p${id}.png</thumb>
       </item>`;
     }).join('');
 
@@ -1655,15 +1663,399 @@ describe('Cross-origin isolation headers (Task #024)', () => {
     expect(res.headers.get('Cross-Origin-Embedder-Policy')).toBe('require-corp');
   });
 
-  it('does NOT set them on the catalog (/)', async () => {
+  it('sets same-origin-allow-popups COOP but no COEP on the catalog (/)', async () => {
     const res = await fetchThroughWorker('/');
-    expect(res.headers.get('Cross-Origin-Opener-Policy')).toBe(null);
+    expect(res.headers.get('Cross-Origin-Opener-Policy')).toBe(
+      'same-origin-allow-popups'
+    );
     expect(res.headers.get('Cross-Origin-Embedder-Policy')).toBe(null);
   });
 
-  it('does NOT set them on static assets (/css/style.css)', async () => {
-    const res = await fetchThroughWorker('/css/style.css');
+  it('does NOT set COOP or COEP on static assets (/css/style.css)', async () => {
+    const env = createMockEnv({
+      ASSETS: {
+        fetch: vi.fn().mockResolvedValue(
+          new Response('body{}', {
+            status: 200,
+            headers: { 'Content-Type': 'text/css; charset=utf-8' },
+          })
+        ),
+      },
+    });
+    const req = new Request('https://gimboot.com/css/style.css');
+    const res = await worker.fetch(req, env, createMockCtx());
     expect(res.headers.get('Cross-Origin-Opener-Policy')).toBe(null);
     expect(res.headers.get('Cross-Origin-Embedder-Policy')).toBe(null);
+    expect(res.headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+    expect(res.headers.get('X-Frame-Options')).toBe('DENY');
+  });
+});
+
+// ===========================================================================
+// Security hardening — sensitive paths, headers, and feed URL validation
+// ===========================================================================
+
+describe('Sensitive path hardening', () => {
+  const sensitivePaths = [
+    '/.env',
+    '/.env.production',
+    '/.env.local',
+    '/.dev.vars',
+    '/.dev.vars.staging',
+    '/.git',
+    '/.git/config',
+    '/.gitignore',
+    '/.assetsignore',
+    '/admin',
+    '/admin/',
+    '/admin/users',
+    '/login',
+    '/login/',
+    '/wrangler.toml',
+    '/package.json',
+    '/package-lock.json',
+    '/src/index.js',
+    '/functions/game.js',
+    '/docs/api.yaml',
+    '/backup.sql',
+    '/db.sqlite',
+    '/archive.zip',
+    '/app.log',
+    '/nested/.env',
+    '//admin',
+    '/%2eenv',
+    '/%61dmin',
+    '/foo/../.env',
+  ];
+
+  for (const path of sensitivePaths) {
+    it(`404s ${path} before rate limiting and asset lookup without leaking path details`, async () => {
+      const assetsFetch = vi.fn();
+      const env = createMockEnv({ ASSETS: { fetch: assetsFetch } });
+      const res = await worker.fetch(
+        new Request(`https://gimboot.com${path}`),
+        env,
+        createMockCtx()
+      );
+      const body = await res.text();
+
+      expect(res.status).toBe(404);
+      expect(body).toBe('Not Found');
+      expect(body).not.toContain(path);
+      expect(res.headers.get('content-type')).toContain('text/plain');
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.get('x-frame-options')).toBe('DENY');
+      expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+      expect(res.headers.get('cross-origin-opener-policy')).toBe(null);
+      expect(res.headers.get('cross-origin-embedder-policy')).toBe(null);
+      expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+      expect(assetsFetch).not.toHaveBeenCalled();
+      expect(globalThis.caches.default.match).not.toHaveBeenCalled();
+    });
+  }
+
+  it('returns a bodyless 404 for HEAD on sensitive paths', async () => {
+    const res = await worker.fetch(
+      new Request('https://gimboot.com/.env', { method: 'HEAD' }),
+      createMockEnv(),
+      createMockCtx()
+    );
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('');
+  });
+
+  it('isSensitivePath leaves public routes and assets alone', () => {
+    for (const path of [
+      '/',
+      '/game',
+      '/api/games',
+      '/api/health',
+      '/sitemap.xml',
+      '/css/style.css',
+      '/js/player.js',
+      '/games/kicau-mania/index.html',
+      '/emulator/',
+      '/emulator/runtime.html',
+      '/vendor/emulatorjs/loader.js',
+      '/icon-512.png',
+    ]) {
+      expect(isSensitivePath(path)).toBe(false);
+    }
+  });
+});
+
+describe('Security headers hardening', () => {
+  async function fetchWorker(path, env = createMockEnv()) {
+    const req = new Request(`https://gimboot.com${path}`);
+    return worker.fetch(req, env, createMockCtx());
+  }
+
+  function mockFeeds() {
+    fetchSpy.mockImplementation(async (fetchUrl) => {
+      if (String(fetchUrl).includes('gamemonetize.com')) {
+        return makeGameMonetizeResponse(GM_XML_FIXTURE);
+      }
+      if (String(fetchUrl).includes('gamepix.com')) {
+        return makeGamePixResponse(GP_JSON_FIXTURE);
+      }
+      return makeErrorResponse(404);
+    });
+  }
+
+  it('hardens HTML catalog responses with dynamic nonce CSP, XFO DENY, COOP, CORP, and Referrer-Policy', async () => {
+    const res = await fetchWorker('/');
+    const csp = res.headers.get('content-security-policy');
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(res.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups');
+    expect(res.headers.get('cross-origin-embedder-policy')).toBe(null);
+    expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(csp).toMatch(/script-src 'nonce-[^']+' 'strict-dynamic' 'wasm-unsafe-eval'/);
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain(
+      "frame-src 'self' https://html5.gamemonetize.co https://play.gamepix.com;"
+    );
+    expect(csp).toContain(
+      "img-src 'self' data: https://img.gamemonetize.com https://img.gamepix.com;"
+    );
+    expect(csp).not.toMatch(/frame-src[^;]*\*/);
+    expect(csp).not.toMatch(/img-src[^;]*https:\s/);
+  });
+
+  it('rotates the CSP nonce on every HTML response', async () => {
+    const res1 = await fetchWorker('/');
+    const res2 = await fetchWorker('/');
+    const nonce1 = /'nonce-([^']+)'/.exec(res1.headers.get('content-security-policy'))?.[1];
+    const nonce2 = /'nonce-([^']+)'/.exec(res2.headers.get('content-security-policy'))?.[1];
+
+    expect(nonce1).toBeTruthy();
+    expect(nonce2).toBeTruthy();
+    expect(nonce1).not.toBe(nonce2);
+  });
+
+  it('marks all HTML documents CORP same-origin and keeps COEP off non-emulator pages', async () => {
+    mockFeeds();
+    for (const path of ['/', '/game?id=local-kejar-koruptor', '/game?id=gm-100']) {
+      const res = await fetchWorker(path);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+      expect(res.headers.get('cross-origin-opener-policy')).toBe('same-origin-allow-popups');
+      expect(res.headers.get('cross-origin-embedder-policy')).toBe(null);
+      expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    }
+  });
+
+  it('allows same-origin framing only on first-party game shells and runtime documents', async () => {
+    mockFeeds();
+
+    const gameShell = await fetchWorker('/games/kejar-koruptor/index.html');
+    expect(gameShell.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+    expect(gameShell.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+
+    const gamePage = await fetchWorker('/game?id=local-kejar-koruptor');
+    expect(gamePage.headers.get('x-frame-options')).toBe('DENY');
+
+    const gameAsset = await fetchWorker(
+      '/games/moba/assets/index-CpwYFxqQ.js',
+      createMockEnv({
+        ASSETS: {
+          fetch: vi.fn().mockResolvedValue(
+            new Response('console.log(1)', {
+              headers: { 'Content-Type': 'text/javascript' },
+            })
+          ),
+        },
+      })
+    );
+    expect(gameAsset.headers.get('x-frame-options')).toBe('DENY');
+    expect(gameAsset.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+  });
+
+  it('keeps strict COOP/COEP scoped to emulator paths', async () => {
+    const shell = await fetchWorker('/emulator/');
+    expect(shell.headers.get('x-frame-options')).toBe('DENY');
+    expect(shell.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+    expect(shell.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+    expect(shell.headers.get('cross-origin-embedder-policy')).toBe('require-corp');
+
+    for (const path of ['/emulator/runtime', '/emulator/runtime.html']) {
+      const res = await fetchWorker(path);
+      expect(res.headers.get('x-frame-options')).toBe('SAMEORIGIN');
+      expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+      expect(res.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+      expect(res.headers.get('cross-origin-embedder-policy')).toBe('require-corp');
+    }
+
+    const asset = await fetchWorker(
+      '/emulator/emulator-ui.js',
+      createMockEnv({
+        ASSETS: {
+          fetch: vi.fn().mockResolvedValue(
+            new Response('export {}', {
+              headers: { 'Content-Type': 'text/javascript' },
+            })
+          ),
+        },
+      })
+    );
+    expect(asset.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+    expect(asset.headers.get('cross-origin-embedder-policy')).toBe('require-corp');
+    expect(asset.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+  });
+
+  it('serves /api/games with ACAO * and CORP cross-origin for cross-origin callers', async () => {
+    mockFeeds();
+    const res = await fetchWorker('/api/games?num=4');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+    expect(res.headers.get('cross-origin-opener-policy')).toBe(null);
+    expect(res.headers.get('cross-origin-embedder-policy')).toBe(null);
+    expect(res.headers.get('x-frame-options')).toBe('DENY');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+
+    const health = await fetchWorker('/api/health');
+    expect(health.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+  });
+});
+
+describe('Feed URL and thumbnail hardening', () => {
+  it('validates server-side safe embed/image helpers against exact hosts only', () => {
+    expect(ALLOWED_EMBED_HOSTS).toEqual(['html5.gamemonetize.co', 'play.gamepix.com']);
+    expect(ALLOWED_IMAGE_HOSTS).toEqual(['img.gamemonetize.com', 'img.gamepix.com']);
+    expect(safeEmbedUrl('/games/kicau-mania/index.html')).toBe('/games/kicau-mania/index.html');
+    expect(safeEmbedUrl('https://play.gamepix.com/game')).toBe('https://play.gamepix.com/game');
+    expect(safeEmbedUrl('https://sub.play.gamepix.com/game')).toBe('');
+    expect(safeEmbedUrl('https://play.gamepix.com.evil.example/game')).toBe('');
+    expect(safeEmbedUrl('http://play.gamepix.com/game')).toBe('');
+    expect(safeEmbedUrl('javascript:alert(1)')).toBe('');
+    expect(safeEmbedUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+    expect(safeEmbedUrl('https://user@play.gamepix.com/game')).toBe('');
+    expect(safeEmbedUrl('https://play.gamepix.com:8443/game')).toBe('');
+    expect(safeEmbedUrl('/admin')).toBe('');
+    expect(safeEmbedUrl('/games/../admin')).toBe('');
+    expect(isAllowedHttpsUrl('https://img.gamepix.com/a.png', ALLOWED_IMAGE_HOSTS)).toBe(true);
+    expect(safeImageUrl('https://img.gamepix.com/a.png')).toBe('https://img.gamepix.com/a.png');
+    expect(safeImageUrl('https://img.gamepix.com.evil.example/a.png')).toBe(
+      'https://gimboot.com/icon-512.png'
+    );
+    expect(safeImageUrl('javascript:alert(1)')).toBe('https://gimboot.com/icon-512.png');
+    expect(safeImageUrl('http://img.gamepix.com/a.png')).toBe('https://gimboot.com/icon-512.png');
+    expect(safeImageUrl('/games/kejar-koruptor/thumb.svg')).toBe(
+      'https://gimboot.com/games/kejar-koruptor/thumb.svg'
+    );
+  });
+
+  it('rejects unsafe GameMonetize feed embeds/ids and blanks unsafe thumbnails with warn logs', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const xml = `<rss><channel>
+      <item><id>1</id><title>Good</title><url>https://html5.gamemonetize.co/good</url><thumb>https://img.gamemonetize.com/good.png</thumb></item>
+      <item><id>2</id><title>Http Embed</title><url>http://html5.gamemonetize.co/http</url></item>
+      <item><id>3</id><title>Evil Embed</title><url>https://evil.example/embed?secret=token</url></item>
+      <item><id>4</id><title>Javascript Embed</title><url>javascript:alert(1)</url></item>
+      <item><id>5</id><title>Suffix Spoof</title><url>https://html5.gamemonetize.co.evil.example/x</url></item>
+      <item><id>6</id><title>Credentials</title><url>https://user:pass@html5.gamemonetize.co/x</url></item>
+      <item><id>../7</id><title>Bad Id</title><url>https://html5.gamemonetize.co/7</url></item>
+      <item><id>8</id><title>Http Thumb</title><url>https://html5.gamemonetize.co/8</url><thumb>http://img.gamemonetize.com/8.png</thumb></item>
+      <item><id>9</id><title>Evil Thumb</title><url>https://html5.gamemonetize.co/9</url><thumb>https://evil.example/9.png?token=abc</thumb></item>
+      <item><id>10</id><title>Data Thumb</title><url>https://html5.gamemonetize.co/10</url><thumb>data:image/svg+xml,&lt;svg onload=alert(1)&gt;</thumb></item>
+    </channel></rss>`;
+
+    const games = parseGameMonetizeFeed(xml);
+    expect(games.map((g) => g.id)).toEqual(['gm-1', 'gm-8', 'gm-9', 'gm-10']);
+    expect(games[0].thumb).toBe('https://img.gamemonetize.com/good.png');
+    for (const game of games.slice(1)) {
+      expect(game.thumb).toBe('');
+      expect(game.url).toBe(`https://html5.gamemonetize.co/${game.id.replace('gm-', '')}`);
+    }
+
+    expect(warn).toHaveBeenCalled();
+    const logs = warn.mock.calls.map((args) => args.join(' ')).join('\n');
+    expect(logs).toContain('Rejected GameMonetize feed embed URL outside allowlist');
+    expect(logs).toContain('Rejected GameMonetize feed thumbnail URL outside allowlist');
+    expect(logs).toContain('Rejected GameMonetize feed item with invalid id');
+    expect(logs).toContain('"host":"evil.example"');
+    expect(logs).toContain('"scheme":"javascript:"');
+    expect(logs).not.toContain('secret=token');
+    expect(logs).not.toContain('alert(1)');
+    expect(logs).not.toContain('user:pass');
+    expect(logs).not.toContain('https://evil.example/embed');
+  });
+
+  it('rejects unsafe GamePix feed embeds/ids and blanks unsafe thumbnails through /api/games', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const gpFixture = {
+      items: [
+        {
+          id: 'ok1',
+          title: 'Valid GP',
+          category: 'puzzle',
+          url: 'https://play.gamepix.com/valid',
+          banner_image: 'https://img.gamepix.com/valid.png',
+        },
+        {
+          id: 'bad1',
+          title: 'Http GP',
+          category: 'arcade',
+          url: 'http://play.gamepix.com/insecure',
+          banner_image: 'https://img.gamepix.com/a.png',
+        },
+        {
+          id: 'bad2',
+          title: 'Evil GP',
+          category: 'arcade',
+          url: 'https://play.gamepix.com.evil.example/x',
+          banner_image: 'https://evil.example/x.png?secret=token',
+        },
+        {
+          id: 'bad id',
+          title: 'Bad Id GP',
+          category: 'arcade',
+          url: 'https://play.gamepix.com/id',
+        },
+        {
+          id: 'badthumb',
+          title: 'Blank Thumb GP',
+          category: 'race',
+          url: 'https://play.gamepix.com/blank',
+          banner_image: 'javascript:alert(1)',
+        },
+      ],
+    };
+
+    fetchSpy.mockImplementation(async (fetchUrl) => {
+      if (String(fetchUrl).includes('gamemonetize.com')) {
+        return makeGameMonetizeResponse(GM_XML_FIXTURE);
+      }
+      if (String(fetchUrl).includes('gamepix.com')) {
+        return makeGamePixResponse(gpFixture);
+      }
+      return makeErrorResponse(404);
+    });
+
+    const req = makeUrl('/api/games?num=4');
+    const res = await handleApiGames(req, createMockEnv(), createMockCtx());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const ids = body.map((g) => g.id);
+
+    expect(ids).toContain('gp-ok1');
+    expect(ids).toContain('gp-badthumb');
+    expect(ids).not.toContain('gp-bad1');
+    expect(ids).not.toContain('gp-bad2');
+    expect(ids).not.toContain('gp-bad id');
+    expect(body.find((g) => g.id === 'gp-ok1').thumb).toBe('https://img.gamepix.com/valid.png');
+    expect(body.find((g) => g.id === 'gp-badthumb').thumb).toBe('');
+    expect(JSON.stringify(body)).not.toContain('evil.example');
+    expect(JSON.stringify(body)).not.toContain('javascript:');
+
+    const logs = warn.mock.calls.map((args) => args.join(' ')).join('\n');
+    expect(logs).toContain('Rejected GamePix feed embed URL outside allowlist');
+    expect(logs).toContain('Rejected GamePix feed thumbnail URL outside allowlist');
+    expect(logs).not.toContain('secret=token');
+    expect(logs).not.toContain('alert(1)');
   });
 });

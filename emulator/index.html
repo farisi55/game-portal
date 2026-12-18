@@ -126,7 +126,12 @@
 
   <section class="emu-stage" hidden aria-label="Emulator">
     <div id="stage-status" class="stage-status">Booting emulator&hellip;</div>
-    <iframe id="emu-iframe" title="Emulator game" allow="autoplay; fullscreen"></iframe>
+    <iframe
+      id="emu-iframe"
+      title="Emulator game"
+      allow="autoplay; fullscreen"
+      referrerpolicy="strict-origin-when-cross-origin"
+      sandbox="allow-scripts allow-same-origin allow-downloads allow-pointer-lock"></iframe>
   </section>
 
   <section class="emu-howto" aria-labelledby="emu-howto-heading">

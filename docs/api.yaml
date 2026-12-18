@@ -5,7 +5,7 @@
 openapi: 3.1.0
 info:
   title: Gimboot API
-  version: 1.0.5
+  version: 1.0.6
   summary: Public read-only API and page routes of the Gimboot game portal.
   description: |
     All endpoints are public and read-only — no authentication, no cookies,
@@ -17,19 +17,33 @@ info:
       with `Allow: GET, HEAD, OPTIONS`. `OPTIONS` → `204` (CORS preflight).
     - **Rate limiting:** 100 requests / 60 s per client IP
       (`CF-Connecting-IP`) → `429` `{"error":"Rate limit exceeded"}`.
+      Sensitive paths (`.env*`, `.dev.vars*`, `.git*`, `/admin`, `/login`,
+      internal source/config/docs/tests/backups, `secrets/`, `coverage/`,
+      `node_modules/`) always return `404` `text/plain` `Not Found` with
+      `Cache-Control: no-store` before rate limiting and asset lookup.
     - **HTTPS enforcement:** plain `http://` requests to non-loopback hosts
       are redirected with `301` to the same URL over `https://`.
     - **Error shape:** `{"error": "<message>"}` — no `request_id` in the body
       (explicit PRD decision, @knowledge §5); correlation happens via the
       `x-request-id` response header instead.
-    - **Security headers on every response:** `Strict-Transport-Security`,
-      `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`,
-      `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`,
-      plus `Content-Security-Policy` (HTML responses get a per-request nonce +
-      `strict-dynamic`) and the correlation headers `x-request-id` (UUID) and
-      `CF-Ray` (Cloudflare edge).
-    - **CORS:** JSON endpoints send `Access-Control-Allow-Origin: *`
-      (accepted policy for public read-only endpoints, @knowledge §5).
+    - **Security headers on every response:** `Strict-Transport-Security`
+      (pre-existing Worker value; edge-managed), `X-Content-Type-Options:
+      nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+      `Permissions-Policy`, `Cross-Origin-Resource-Policy: same-origin` on
+      HTML documents (and `cross-origin` on non-HTML assets/JSON),
+      `Cross-Origin-Opener-Policy: same-origin-allow-popups` on non-emulator
+      HTML, and strict `Cross-Origin-Opener-Policy: same-origin` +
+      `Cross-Origin-Embedder-Policy: require-corp` scoped only to `/emulator*`.
+      `X-Frame-Options: DENY` is the default; `SAMEORIGIN` is used only on
+      frameable first-party documents (`/games/*`, `/emulator/runtime(.html)`).
+      HTML responses get a per-request nonce `Content-Security-Policy` with
+      `'strict-dynamic'`, `frame-ancestors 'self'`, and exact allowlisted
+      `frame-src` (`html5.gamemonetize.co`, `play.gamepix.com`) and `img-src`
+      (`img.gamemonetize.com`, `img.gamepix.com`) hosts. Correlation headers:
+      `x-request-id` (UUID) and `CF-Ray` (Cloudflare edge).
+    - **CORS:** JSON endpoints send `Access-Control-Allow-Origin: *` plus
+      `Cross-Origin-Resource-Policy: cross-origin` (accepted policy for public
+      read-only endpoints, @knowledge §5).
     - **Versioning:** none — additive-only changes only (@knowledge §5).
   license:
     name: UNLICENSED

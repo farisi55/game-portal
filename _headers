@@ -1,11 +1,42 @@
 # ============================================================================
 # Cloudflare Pages / Workers static-assets _headers
+#
+# Production is Worker-first (`run_worker_first = ["/*"]` in wrangler.toml):
+# src/index.js sets the authoritative per-response headers (dynamic nonce CSP,
+# XFO DENY with same-origin frameable exceptions, COOP, scoped emulator
+# COOP/COEP, CORP). This file is the static-asset fallback only.
 # ============================================================================
 
 /*
   X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: interest-cohort=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: cross-origin
   # The Worker replaces this fallback with a per-response nonce policy.
-  Content-Security-Policy: default-src 'self'; script-src 'none'; script-src-elem 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; worker-src 'self'; font-src 'self' data:; img-src 'self' https: data:; connect-src 'self'; frame-src 'self' https://html5.gamemonetize.co https://*.gamemonetize.co https://gamemonetize.com https://*.gamemonetize.com https://play.gamepix.com https://*.gamepix.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'none'; script-src-elem 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; worker-src 'self'; font-src 'self' data:; img-src 'self' data: https://img.gamemonetize.com https://img.gamepix.com; connect-src 'self'; frame-src 'self' https://html5.gamemonetize.co https://play.gamepix.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
+
+# First-party game documents are framed by /game?id={id} on the same origin.
+# Assets under /games/* keep the global DENY / cross-origin defaults.
+/games/*/index.html
+  X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Resource-Policy: same-origin
+
+# Emulator documents and their assets require cross-origin isolation so
+# SharedArrayBuffer is available to the threaded cores (PSP, DOS).
+/emulator
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/emulator/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/emulator/runtime.html
+  X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Resource-Policy: same-origin
+
+/emulator/runtime
+  X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Resource-Policy: same-origin

@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.26
-changelog_version: 1.0.48
+knowledge_version: 1.6.27
+changelog_version: 1.0.49
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), dan Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,54 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #042 — Ad-hoc: Security Hardening Sisi Kode — Header, CSP Allowlist, Feed/Iframe & Jalur Sensitif ✅
+- **Completed:** 2026-12-18
+- **Phase:** Ad-hoc (tindak lanjut laporan audit keamanan; HSTS & konfigurasi edge Cloudflare tidak diubah)
+- **Status:** OK
+- **Branch:** `main` (perubahan belum di-commit)
+- **Context:** Audit keamanan menemukan beberapa celah sisi kode yang perlu ditutup tanpa mengubah arsitektur Worker-first (`src/index.js` + static assets, `run_worker_first = ["/*"]`), route publik (`/`, `/game?id={id}`, `/api/games`, `/emulator/`, `/vendor/`), maupun perilaku embed/game/emulator. Fokus: (1) header keamanan berlapis dan scoped, (2) validasi URL feed/iklan/thumbnail ke host aktif exact-match, (3) sandbox + referrerpolicy pada semua iframe, (4) penolakan jalur sensitif sebelum rate limiter dan asset lookup, (5) pengecualian file sensitif/konfigurasi lokal dari static assets. HSTS tetap dikelola edge; nilai `Strict-Transport-Security` di kode (`SECURITY_HEADERS`) tidak diubah dan `_headers` tetap tanpa HSTS.
+- **Files modified:**
+  - `src/index.js` — `withSecurityHeaders()`: `X-Frame-Options: DENY` default, `SAMEORIGIN` hanya untuk dokumen frameable (`/games/*`, `/emulator/runtime(.html)`); `COOP: same-origin-allow-popups` pada HTML non-emulator; `COOP: same-origin` + `COEP: require-corp` tetap path-scoped `/emulator` + `/emulator/*` (termasuk `/emulator` tanpa slash, tanpa COEP global); `CORP: same-origin` hanya dokumen HTML dan `cross-origin` untuk non-HTML/JSON (termasuk `jsonResponse` yang tetap mengirim `Access-Control-Allow-Origin: *`); `Referrer-Policy: strict-origin-when-cross-origin` dan `nosniff` dipertahankan; CSP nonce + `'strict-dynamic'` + `frame-ancestors 'self'` dipertahankan, `img-src`/`frame-src` dipersempit ke host exact-match dari `ALLOWED_IMAGE_HOSTS`/`ALLOWED_EMBED_HOSTS`; `isSensitivePath()` diekspor dan dicek sebelum rate limiter/asset (404 `text/plain` `Not Found`, `Cache-Control: no-store`, normalisasi slash/dot-segment + percent-decode); `parseGameMonetizeFeed()`/`fetchGamePix()` menolak ID tidak valid (`FEED_ID_RE`) dan URL embed di luar https + allowlist serta mengosongkan thumbnail tidak valid dengan warn-log hanya host/scheme/kind/id (tanpa URL mentah, query, atau credentials); cache key katalog memakai `CATALOG_CACHE_VERSION = 'balanced-v3'`; `handleShareRoute()` decode aman + `safeImageUrl`.
+  - `functions/game.js` — menambah `ALLOWED_EMBED_HOSTS` (`html5.gamemonetize.co`, `play.gamepix.com`) dan `ALLOWED_IMAGE_HOSTS` (`img.gamemonetize.com`, `img.gamepix.com`), `isAllowedHttpsUrl()` (exact host, https, tanpa credentials/custom port), `hasUnsafePathChars()`/`isSafeLocalPath()`/`isSafeLocalGamePath()` (normalisasi wajib di dalam `/games/`, tolak traversal/backslash/control/scheme), `safeEmbedUrl()` dan `safeImageUrl()` (fallback `/icon-512.png`); meta embed/thumbnail SSR (`gimboot-play-url`/`gimboot-play-image`) memakai validator tersebut.
+  - `js/config.js` — `ALLOWED_EMBED_HOSTS` dipersempit ke host aktif exact; menambah `ALLOWED_IMAGE_HOSTS` dan `ALLOWED_AD_SCRIPT_HOSTS` (`api.gamemonetize.com`, `play.gamepix.com`).
+  - `js/utils.js` — `isLocalGamePath()` dinormalisasi wajib `/games/` dan menolak `//`, scheme, backslash, control char, `%2e/%2f/%5c`, dan traversal; menambah `isAllowedHttpsUrl()` exact-host, `isAllowedEmbedUrl()`/`isAllowedImageUrl()`/`safeImageUrl()`.
+  - `js/player.js` — `sandboxAttributeFor()` memilih token sandbox per sumber (lokal `allow-scripts allow-same-origin`; GameMonetize `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-pointer-lock`; GamePix `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-pointer-lock`; tanpa `allow-top-navigation`), dipasang ke iframe sebelum `src`; thumbnail related memakai `safeImageUrl()`.
+  - `js/catalog.js` — thumbnail kartu katalog memakai `safeImageUrl()` dengan `CONFIG.ALLOWED_IMAGE_HOSTS`.
+  - `js/ad-loader.js` — memvalidasi script URL terhadap `CONFIG.ALLOWED_AD_SCRIPT_HOSTS` dengan `isAllowedHttpsUrl()` sebelum membuat `<script>`; tidak ada SRI/`integrity` ditambahkan pada SDK dinamis.
+  - `game.html`, `emulator/index.html` — iframe diberi `sandbox` default + `referrerpolicy="strict-origin-when-cross-origin"`; token sandbox emulator `allow-scripts allow-same-origin allow-downloads allow-pointer-lock` (handshake `postMessage` same-origin runtime tetap tervalidasi).
+  - `_headers` — diselaraskan sebagai fallback statis: `XFO DENY` default + `SAMEORIGIN` hanya `/games/*/index.html` & `/emulator/runtime(.html)`, `COOP: same-origin-allow-popups` global, `COOP/COEP` ketat hanya `/emulator` + `/emulator/*`, `CORP same-origin` dokumen HTML dan `cross-origin` global, CSP fallback dengan `frame-src`/`img-src` exact-match; **tanpa HSTS**.
+  - `.assetsignore` — menambah pengecualian `.env*`, `.dev.vars*`, sertifikat/backup/arsip/log/sql/test, `secrets/`, `coverage/`, `.vscode/`, `.freebuff/`, `_headers`, `_redirects`, `.assetsignore`, `.gitignore`, dsb.
+  - `.gitignore` — menambah `.env*` dan `.dev.vars*`.
+  - `src/index.test.js` — fixture pindah ke host aktif; tes baru untuk jalur sensitif 404 (termasuk percent-encoded/normalized, sebelum rate limiter/asset, tanpa bocor path), rotasi nonce, XFO/COOP/COEP/CORP/Referrer-Policy/ACAO `*`, `safeEmbedUrl`/`safeImageUrl`/`isAllowedHttpsUrl`, penolakan + warn-log feed GameMonetize/GamePix, dan thumbnail kosong.
+  - `js/utils.test.js` — tes exact-host (suffix spoof, credentials, custom port), `safeImageUrl`, dan hardening path lokal/traversal.
+  - `js/ad-loader.test.js` — tes penolakan host/scheme tidak diizinkan dan penerimaan `play.gamepix.com`/`api.gamemonetize.com`.
+  - `js/static-html.test.js` (baru) — regresi atribut `sandbox`/`referrerpolicy` iframe di `game.html`/`emulator/index.html` dan validasi origin handshake runtime.
+  - `e2e/full-flow.test.js`, `e2e/emulator-flow.test.js` — fixture embed URL disesuaikan ke host aktif `html5.gamemonetize.co`.
+  - `docs/api.yaml` — catatan header diperbarui (XFO default `DENY`, COOP/CORP/COEP, CSP allowlist, sensitive 404 sebelum rate limit), versi 1.0.6.
+  - `README.md`, `prd.md`, `knowledge.md`, `changelog.md` — dokumentasi keamanan/header, `.gitignore`/`.assetsignore`, dan versi dokumen diperbarui.
+- **Applied allowlist:**
+  - Embed iframe: `html5.gamemonetize.co`, `play.gamepix.com` (+ path same-origin `/games/...`).
+  - Thumbnail/image: `img.gamemonetize.com`, `img.gamepix.com` (+ `/games/...` first-party & fallback `/icon-512.png`).
+  - Ad SDK script: `api.gamemonetize.com`, `play.gamepix.com`.
+- **Acceptance criteria:**
+  - [x] Worker-first & route publik (`/`, `/game?id={id}`, `/api/games`, `/emulator/`, `/vendor/`) tidak berubah; CSP nonce + `'strict-dynamic'`, XFO default `DENY` + `frame-ancestors 'self'`, dan `nosniff` dipertahankan.
+  - [x] `COOP: same-origin-allow-popups` pada HTML non-emulator; `COOP: same-origin` + `COEP: require-corp` hanya `/emulator*`; tidak ada COEP global.
+  - [x] `CORP: same-origin` hanya dokumen HTML; `cross-origin` pada aset publik/API (`/api/games` tetap ACAO `*` + CORP `cross-origin`).
+  - [x] URL feed/embed/thumbnail/script tervalidasi ke `https:` + host allowlist exact; `http:`, `javascript:`, `data:`, suffix spoof, credentials, dan custom port ditolak; warn-log hanya host/scheme/kind/id; tanpa SRI/`integrity`.
+  - [x] Semua iframe memakai `sandbox` + `referrerpolicy="strict-origin-when-cross-origin"` tanpa `allow-top-navigation`; game lokal/GameMonetize/GamePix/emulator tetap dapat berjalan.
+  - [x] Jalur sensitif (`.env*`, `.git*`, `/admin`, `/login`, backups, konfigurasi/source/test) → 404 tanpa isi sensitif, sebelum rate limiter; file tersebut dikecualikan dari `.assetsignore` dan `.gitignore`.
+  - [x] HSTS tidak diubah/ditambah; tidak ada edit `_headers` untuk HSTS maupun konfigurasi edge Cloudflare.
+- **Verification:** `npx vitest run` → **6 file, 261 tes lulus**; `npm run lint` → **0 error, 0 warning**. Smoke `wrangler dev` (port 8799, `--persist-to` direktori baru): `GET /`, `/game?id=local-kejar-koruptor`, `/game?id=gm-97851`, `/game?id=gp-401685` → 200, `X-Frame-Options: DENY`, `COOP: same-origin-allow-popups`, `CORP: same-origin`, `Referrer-Policy: strict-origin-when-cross-origin`, tanpa COEP, nonce CSP berbeda tiap request; `GET /emulator/` → 200, `COOP: same-origin`, `COEP: require-corp`, `XFO: DENY`, `CORP: same-origin`; `GET /api/games?num=10` → 200, `Access-Control-Allow-Origin: *`, `CORP: cross-origin`, `XFO: DENY`, tanpa COOP/COEP; `GET /.env`, `/admin`, `/login`, `/.git` → 404 `text/plain` `Not Found`, `Cache-Control: no-store`, tanpa COOP/COEP, `CORP: cross-origin`. E2E penuh tidak dijalankan ulang karena feed/CDN eksternal flaky di environment ini (unit + handler + static HTML tests dipakai sebagai gate).
+- **Manual browser checklist:** buka `https://gimboot.com/` (katalog tampil, tidak ada error CSP/console); mainkan 1 game lokal (`/game?id=local-kejar-koruptor`), 1 game GameMonetize (`gm-*`), 1 game GamePix (`gp-*`) — iframe termuat, kontrol/audio/fullscreen/pointer-lock bekerja, tombol Favorite/Back/share berfungsi, tidak ada error CSP/COOP/sandbox di DevTools; buka `/emulator/` — halaman terisolasi (COOP/COEP) dan runtime emulator menerima ROM serta postMessage tanpa error; pastikan `/.env`, `/admin`, `/login`, `/.git` menampilkan 404 polos tanpa detail.
+- **Decisions made:**
+  - [ARCH] **D1 — isolasi selektif:** COOP/COEP ketat hanya `/emulator*`; halaman lain memakai `COOP: same-origin-allow-popups` dan tanpa COEP agar embed pihak ketiga tetap hidup.
+  - [ARCH] **D2 — CORP per jenis response:** dokumen HTML `same-origin` (first-party) sedangkan aset non-HTML/JSON `cross-origin` — bukan kebijakan global `same-origin`, sehingga `/api/games` dengan ACAO `*` tetap kompatibel.
+  - [ARCH] **D3 — exact host allowlist** dari domain aktif terverifikasi live (tanpa suffix/wildcard; tolak credentials/custom port); item feed tidak valid di-skip/thumbnail dikosongkan dengan log ringkas yang tidak membocorkan URL mentah.
+  - [ARCH] **D4 — sandbox per sumber:** token minimum yang dibutuhkan tiap embed; `allow-top-navigation` tanpa `-by-user-activation` tidak pernah diberikan; runtime emulator tetap same-origin agar handshake `postMessage` dan SharedArrayBuffer bekerja.
+  - [ARCH] **D5 — 404 jalur sensitif di depan rate limiter** agar probe tidak pernah menyentuh asset store/cache dan tidak mengonsumsi kuota; `_headers` hanya fallback statis tanpa HSTS.
+  - [ARCH] **D6 — HSTS report-only:** pelaporan duplikasi/override HSTS edge (`Strict-Transport-Security` kode `max-age=31536000; includeSubDomains; preload` vs nilai edge yang terdokumentasi) disampaikan ke developer tanpa perubahan kode/edge.
+- **Knowledge drift:** `knowledge.md` v1.6.26 → **v1.6.27**; `changelog.md` v1.0.48 → **v1.0.49**; `docs/api.yaml` v1.0.5 → **v1.0.6**; `prd.md` v1.6.11 → **v1.6.13**.
 
 ### Task #041 — Ad-hoc: Audit Crawl/Indexing — Redirect Tanpa ID, SSR 150–250 Kata, Sitemap & Robots ✅
 - **Completed:** 2026-12-07

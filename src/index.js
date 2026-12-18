@@ -19,16 +19,19 @@
 // ============================================================================
 
 import {
+  ALLOWED_EMBED_HOSTS,
+  ALLOWED_IMAGE_HOSTS,
   SITE_NAME,
   SITE_ORIGIN,
   SITE_ROOT,
-  absoluteUrl,
   decodeEntities,
   escapeHtmlAttr,
   escapeJsonLd,
   gameCanonicalPath,
   gameCanonicalUrl,
+  isAllowedHttpsUrl,
   renderGamePage,
+  safeImageUrl,
   slugify,
   AppendHtml,
   RemoveElement,
@@ -55,6 +58,7 @@ const GAMEPIX_DEFAULT_SID = '985I2';
 const GAMEPIX_PAGINATION_OPTIONS = [12, 24, 48, 96];
 
 const CACHE_TTL_SECONDS = 1800; // 30 menit
+const CATALOG_CACHE_VERSION = 'balanced-v3';
 // SITE_ORIGIN / SITE_ROOT are imported from functions/game.js. Canonical host
 // is always the production custom domain — never the request host. Preview /
 // workers.dev deployments must not compete with gimboot.com in search.
@@ -62,6 +66,30 @@ const ALLOWED_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const RATE_LIMIT_MAX = 100;
 const RATE_LIMIT_WINDOW_MS = 60_000;
+const FEED_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+
+// Sensitive paths never served by this Worker, even if the asset store is
+// misconfigured or a file is accidentally added later. Checked before rate
+// limiting so probes always get a clean, cacheless 404.
+const SENSITIVE_PATH_RE = new RegExp(
+  [
+    // Credentials / dotfiles / local tooling anywhere in the path.
+    '(?:^|/)\\.env[^/]*(?:/|$)',
+    '(?:^|/)\\.dev\\.vars[^/]*(?:/|$)',
+    '(?:^|/)\\.git[^/]*(?:/|$)',
+    '(?:^|/)\\.(?:assetsignore|claude|kilo|serena|wrangler|wrangler-dry-run|husky|vscode|freebuff)(?:/|$)',
+    '(?:^|/)(?:secrets|coverage|node_modules)(?:/|$)',
+    // Non-public auth/private routes.
+    '^/(?:admin|login)(?:/|$)',
+    // Internal source/build/config/docs that must never become assets.
+    '^/(?:src|functions|e2e|loadtest|docs)(?:/|$)',
+    '^/(?:wrangler\\.toml|package(?:-lock)?\\.json|eslint\\.config\\.js|vitest(?:\\.e2e)?\\.config\\.js|_headers|_redirects|README\\.md|changelog\\.md|knowledge\\.md|prd\\.md)(?:/|$)',
+    // Backups, dumps, certs, archives, and test files.
+    '\\.(?:bak|old|orig|swp|swo|sql|sqlite|db|dump|pem|key|p12|zip|tar|gz|tgz|7z|rar|log)(?:/|$)',
+    '\\.test\\.js$',
+  ].join('|'),
+  'i'
+);
 
 /**
  * True for localhost addresses. Production hardening (upgrade-insecure-requests
@@ -148,13 +176,14 @@ async function isRateLimited(ip) {
 // `_headers` is useful for static hosting, but Worker-with-assets deployments
 // do not consistently apply it to every response. Enforce the same policy at
 // the Worker boundary so HTML, JavaScript, API, and game routes all share it.
- const SECURITY_HEADERS = {
-   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
-   'X-Frame-Options': 'SAMEORIGIN',
-   'X-Content-Type-Options': 'nosniff',
-   'Referrer-Policy': 'strict-origin-when-cross-origin',
-   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
- };
+// HSTS remains the pre-existing Worker value; edge/dashboard config is not
+// changed here (duplicate HSTS values are reported separately).
+const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
 
 // Game(s) we host ourselves. Mirrors js/config.js's LOCAL_GAMES exactly —
 // duplicated here (rather than imported) because this Worker script and the
@@ -262,6 +291,23 @@ export default {
     const requestId = crypto.randomUUID();
     const url = new URL(request.url);
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+
+    // Reject sensitive paths before rate limiting and asset lookup. The body
+    // is a fixed string (no path echo, no metadata) and must never be cached.
+    if (isSensitivePath(url.pathname)) {
+      return withSecurityHeaders(
+        new Response(request.method === 'HEAD' ? null : 'Not Found', {
+          status: 404,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+          },
+        }),
+        requestId,
+        url.hostname,
+        url.pathname,
+      );
+    }
 
     if (await isRateLimited(clientIp)) {
       return withSecurityHeaders(
@@ -378,7 +424,9 @@ function handleApiHealth() {
 
 function withSecurityHeaders(response, requestId = '', hostname = '', pathname = '', canonicalUrl = '') {
   const headers = new Headers(response.headers);
-  const nonce = isHtmlResponse(response) ? createNonce() : null;
+  const isHtml = isHtmlResponse(response);
+  const isEmulator = isEmulatorPath(pathname);
+  const nonce = isHtml ? createNonce() : null;
   let body = response.body;
 
   if (nonce) {
@@ -400,12 +448,35 @@ function withSecurityHeaders(response, requestId = '', hostname = '', pathname =
 
   headers.set('Content-Security-Policy', buildContentSecurityPolicy(nonce, hostname, pathname));
 
+  // Frames: default DENY everywhere; first-party game shells and the
+  // same-origin emulator runtime need SAMEORIGIN so their parent pages can
+  // iframe them. `frame-ancestors 'self'` stays in the CSP.
+  headers.set(
+    'X-Frame-Options',
+    isHtml && isFrameableSameOriginPath(pathname) ? 'SAMEORIGIN' : 'DENY'
+  );
+
+  headers.delete('Cross-Origin-Opener-Policy');
+  headers.delete('Cross-Origin-Embedder-Policy');
+  if (isHtml) {
+    // Internal HTML documents are same-origin resources. All non-HTML
+    // responses (public assets + JSON API) are explicitly cross-origin so
+    // CORP is never a global same-origin policy and the `*`-CORS API keeps
+    // working from other origins.
+    headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    headers.set(
+      'Cross-Origin-Opener-Policy',
+      isEmulator ? 'same-origin' : 'same-origin-allow-popups'
+    );
+  } else {
+    headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  }
+
   // Task #024: cross-origin isolate /emulator/* so SharedArrayBuffer is
   // exposed and thread-required cores (PPSSPP, DOSBox Pure) can boot.
   // Scoped strictly to emulator paths — the catalog / play / game pages
   // stay non-isolated, so third-party game iframes are unaffected.
-  // COOP/COEP are only meaningful on documents; harmless on assets.
-  if (pathname.startsWith('/emulator')) {
+  if (isEmulator) {
     headers.set('Cross-Origin-Opener-Policy', 'same-origin');
     headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
   }
@@ -425,6 +496,45 @@ function withSecurityHeaders(response, requestId = '', hostname = '', pathname =
 
 function isHtmlResponse(response) {
   return (response.headers.get('content-type') || '').toLowerCase().includes('text/html');
+}
+
+/** True for `/emulator`, `/emulator/`, and everything below it. */
+function isEmulatorPath(pathname) {
+  const path = String(pathname || '');
+  return path === '/emulator' || path.startsWith('/emulator/');
+}
+
+/** Documents that first-party pages are allowed to frame same-origin. */
+function isFrameableSameOriginPath(pathname) {
+  const path = String(pathname || '');
+  return path.startsWith('/games/') || /^\/emulator\/runtime(?:\.html)?\/?$/i.test(path);
+}
+
+/** True for paths that must always answer 404 without touching assets. */
+export function isSensitivePath(pathname) {
+  const raw = String(pathname || '');
+  if (!raw) return false;
+  const candidates = new Set([raw]);
+  try {
+    candidates.add(decodeURIComponent(raw));
+  } catch {
+    // Malformed percent-encoding: test the raw path only.
+  }
+  for (const candidate of candidates) {
+    if (SENSITIVE_PATH_RE.test(candidate)) return true;
+    // Collapse repeated slashes and resolve dot segments so `//admin` or
+    // `/foo/../.env` cannot reach a sensitive probe target.
+    try {
+      const normalized = new URL(
+        candidate.replace(/^\/+/, '/'),
+        'https://sensitive.invalid'
+      ).pathname;
+      if (SENSITIVE_PATH_RE.test(normalized)) return true;
+    } catch {
+      // Ignore malformed candidates; the raw check above already ran.
+    }
+  }
+  return false;
 }
 
 /**
@@ -453,12 +563,12 @@ function createNonce() {
 }
 
 function buildContentSecurityPolicy(nonce, hostname = '', pathname = '') {
-  const isEmulatorPath = pathname.startsWith('/emulator/');
+  const isEmulator = isEmulatorPath(pathname);
 
   // EmulatorJS's runtime uses eval() for dynamic code (game-specific logic).
   // 'unsafe-eval' is added to script-src only on /emulator/* paths.
   const scriptSource = nonce
-    ? `'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isEmulatorPath ? " 'unsafe-eval'" : ''}`
+    ? `'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isEmulator ? " 'unsafe-eval'" : ''}`
     : "'none'";
   const scriptElementSource = nonce ? `'nonce-${nonce}' 'strict-dynamic'` : "'none'";
 
@@ -474,13 +584,17 @@ function buildContentSecurityPolicy(nonce, hostname = '', pathname = '') {
   // creates blob: workers, and fetches a version-check from the CDN.
   // The /emulator/* path gets a relaxed CSP; all other paths keep the
   // strict policy.
-  const styleSrcAttr = isEmulatorPath ? "'unsafe-inline'" : "'none'";
-  const workerSrc = isEmulatorPath ? "'self' blob:" : "'self'";
-  const connectSrc = isEmulatorPath
+  const styleSrcAttr = isEmulator ? "'unsafe-inline'" : "'none'";
+  const workerSrc = isEmulator ? "'self' blob:" : "'self'";
+  const connectSrc = isEmulator
     ? "'self' blob: https://cdn.emulatorjs.org"
     : "'self'";
 
-  return `default-src 'self'; script-src ${scriptSource}; script-src-elem ${scriptElementSource}; script-src-attr 'none'; style-src 'self'; style-src-elem 'self'; style-src-attr ${styleSrcAttr}; worker-src ${workerSrc}; font-src 'self' data:; img-src 'self' https: data:; connect-src ${connectSrc}; frame-src 'self' https://html5.gamemonetize.co https://*.gamemonetize.co https://gamemonetize.com https://*.gamemonetize.com https://play.gamepix.com https://*.gamepix.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self';${upgradeDirective}`;
+  // Exact active hosts only — no scheme/suffix wildcards.
+  const imageSources = ["'self'", 'data:', ...ALLOWED_IMAGE_HOSTS.map((host) => `https://${host}`)].join(' ');
+  const frameSources = ["'self'", ...ALLOWED_EMBED_HOSTS.map((host) => `https://${host}`)].join(' ');
+
+  return `default-src 'self'; script-src ${scriptSource}; script-src-elem ${scriptElementSource}; script-src-attr 'none'; style-src 'self'; style-src-elem 'self'; style-src-attr ${styleSrcAttr}; worker-src ${workerSrc}; font-src 'self' data:; img-src ${imageSources}; connect-src ${connectSrc}; frame-src ${frameSources}; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self';${upgradeDirective}`;
 }
 
 /**
@@ -491,7 +605,7 @@ function buildContentSecurityPolicy(nonce, hostname = '', pathname = '') {
  */
 export async function getCombinedGames(num, env, ctx) {
   const cache = caches.default;
-  const cacheKey = new Request(`https://cache.internal/api/games-balanced-v2?num=${num}`, { method: 'GET' });
+  const cacheKey = new Request(`https://cache.internal/api/games-${CATALOG_CACHE_VERSION}?num=${num}`, { method: 'GET' });
   const cached = await cache.match(cacheKey);
   if (cached) {
     return { games: await cached.clone().json(), response: cached };
@@ -604,7 +718,12 @@ export async function handleApiSearch(url, env, ctx) {
 
 export async function handleShareRoute(request, url, env, ctx) {
   const segments = url.pathname.split('/').filter(Boolean); // ['share', '<id>']
-  const gameId = segments[1] ? decodeURIComponent(segments[1]) : null;
+  let gameId = null;
+  try {
+    gameId = segments[1] ? decodeURIComponent(segments[1]) : null;
+  } catch {
+    gameId = null;
+  }
   if (!gameId) return Response.redirect(new URL('/', url), 302);
 
   try {
@@ -619,7 +738,7 @@ export async function handleShareRoute(request, url, env, ctx) {
 
     const targetUrl = gameCanonicalUrl(game, SITE_ORIGIN);
 
-    const imageUrl = absoluteUrl(game.thumb, SITE_ORIGIN);
+    const imageUrl = safeImageUrl(game.thumb, SITE_ORIGIN);
     const description = `Play ${game.title} free online at ${SITE_NAME}. ${game.category} game, no install — just play, have fun, right in your browser.`;
 
     const html = `<!DOCTYPE html>
@@ -1100,6 +1219,52 @@ async function handleSitemap(_url, env, ctx) {
 }
 
 // ----------------------------------------------------------------------------
+// Feed URL validation
+// ----------------------------------------------------------------------------
+
+/** Extracts only non-sensitive scheme/host fields for warning logs. */
+function urlLogInfo(rawUrl) {
+  const raw = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!raw) return { scheme: '', host: '' };
+  try {
+    const parsed = new URL(raw);
+    return {
+      scheme: parsed.protocol.toLowerCase(),
+      host: parsed.hostname.toLowerCase(),
+    };
+  } catch {
+    const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(raw);
+    return {
+      scheme: schemeMatch ? `${schemeMatch[1].toLowerCase()}:` : '',
+      host: '',
+    };
+  }
+}
+
+function warnRejectedFeedUrl(source, kind, rawUrl, id) {
+  const info = urlLogInfo(rawUrl);
+  structuredLog('warn', `Rejected ${source} feed ${kind} URL outside allowlist`, {
+    source,
+    kind,
+    id: String(id ?? '').slice(0, 64),
+    scheme: info.scheme,
+    host: info.host,
+  });
+}
+
+/**
+ * Validates an optional thumbnail URL. A bad thumbnail must never ship to
+ * the client; the game itself stays playable with the default icon.
+ */
+function sanitizeFeedThumb(rawThumb, source, id) {
+  const thumb = typeof rawThumb === 'string' ? rawThumb.trim() : '';
+  if (!thumb) return '';
+  if (isAllowedHttpsUrl(thumb, ALLOWED_IMAGE_HOSTS)) return thumb;
+  warnRejectedFeedUrl(source, 'thumbnail', thumb, id);
+  return '';
+}
+
+// ----------------------------------------------------------------------------
 // GameMonetize
 // ----------------------------------------------------------------------------
 
@@ -1137,10 +1302,22 @@ export function parseGameMonetizeFeed(xml) {
 
     const width = parseInt(tag('width'), 10) || null;
     const height = parseInt(tag('height'), 10) || null;
-    const id = tag('id');
+    const id = tag('id').trim();
     const title = tag('title');
-    const url = tag('url');
+    const url = tag('url').trim();
     if (!id || !title || !url) continue;
+
+    if (!FEED_ID_RE.test(id)) {
+      structuredLog('warn', 'Rejected GameMonetize feed item with invalid id', {
+        source: 'GameMonetize',
+        id: id.slice(0, 64),
+      });
+      continue;
+    }
+    if (!isAllowedHttpsUrl(url, ALLOWED_EMBED_HOSTS)) {
+      warnRejectedFeedUrl('GameMonetize', 'embed', url, `gm-${id}`);
+      continue;
+    }
 
     items.push({
       id: `gm-${id}`,
@@ -1148,7 +1325,7 @@ export function parseGameMonetizeFeed(xml) {
       category: tag('category') || 'Arcade',
       description: tag('description') || tag('instructions') || '',
       url,
-      thumb: tag('thumb'),
+      thumb: sanitizeFeedThumb(tag('thumb'), 'GameMonetize', `gm-${id}`),
       width,
       height,
     });
@@ -1177,17 +1354,37 @@ async function fetchGamePix(env, count) {
 
   const games = pages
     .flatMap((items) => items)
-    .filter((item) => item && item.id && item.title && item.url)
-    .map((item) => ({
-      id: `gp-${item.id}`,
-      title: item.title,
-      category: capitalize(item.category) || 'Arcade',
-      description: item.description || item.short_description || item.instructions || '',
-      url: item.url,
-      thumb: item.banner_image || item.image || '',
-      width: item.width || null,
-      height: item.height || null,
-    }))
+    .filter((item) => item && item.id != null && item.title && item.url)
+    .map((item) => {
+      const rawId = String(item.id).trim();
+      const gameId = `gp-${rawId}`;
+      if (!FEED_ID_RE.test(rawId)) {
+        structuredLog('warn', 'Rejected GamePix feed item with invalid id', {
+          source: 'GamePix',
+          id: rawId.slice(0, 64),
+        });
+        return null;
+      }
+      if (!isAllowedHttpsUrl(item.url, ALLOWED_EMBED_HOSTS)) {
+        warnRejectedFeedUrl('GamePix', 'embed', item.url, gameId);
+        return null;
+      }
+      const rawCategory = typeof item.category === 'string' ? item.category.trim() : '';
+      const rawThumb = item.banner_image || item.image || '';
+      const description =
+        item.description || item.short_description || item.instructions || '';
+      return {
+        id: gameId,
+        title: String(item.title),
+        category: rawCategory ? capitalize(rawCategory) : 'Arcade',
+        description: String(description),
+        url: String(item.url).trim(),
+        thumb: sanitizeFeedThumb(rawThumb, 'GamePix', gameId),
+        width: item.width || null,
+        height: item.height || null,
+      };
+    })
+    .filter(Boolean)
     .filter((game, index, list) => list.findIndex((item) => item.id === game.id) === index)
     .slice(0, requestedCount);
 
@@ -1242,6 +1439,7 @@ function jsonResponse(payload, status = 200, cacheSeconds = 0) {
   const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
   };
   if (cacheSeconds > 0) {
     headers['Cache-Control'] = `public, max-age=${cacheSeconds}`;

@@ -117,15 +117,15 @@ gimboot/
 ├── screenshot-mobile.png        (see Known issues)
 ├── ads.txt                      GameMonetize / GamePix ad-network verification
 ├── robots.txt                   Allows public pages, disallows /vendor/, points crawlers at /sitemap.xml
-├── _headers                     Fallback security headers (the Worker applies the real CSP per-response)
-├── .gitignore                   Currently only excludes AI-tool folders — no secret patterns yet
-├── .assetsignore                Excludes src/, functions/, and repo metadata from static-asset serving
+├── _headers                     Fallback security headers (the Worker applies the real CSP and hardening headers per-response)
+├── .gitignore                   Excludes local secrets (.env*, .dev.vars*) and AI-tool folders
+├── .assetsignore                Excludes src/, functions/, tests, backups, env files, and repo metadata from static-asset serving
 ├── wrangler.toml                Worker + static-assets config
 ├── css/
 │   └── style.css                Design tokens (Plus Jakarta Sans / Press Start 2P / Space Mono) + components
 ├── js/
 │   ├── config.js                 Tunable constants, LOCAL_GAMES (client), embed allowlist
-│   ├── utils.js                   escapeHtml, debounce, slugify, buildPlayUrl, fetchGameCatalog, isAllowedEmbedUrl
+│   ├── utils.js                   escapeHtml, debounce, slugify, buildPlayUrl, fetchGameCatalog, exact-host allowlist validators, isAllowedEmbedUrl
 │   ├── tailwind-config.js         Tailwind theme extension
 │   ├── catalog.js                 Fetch, render grid, filter, search
 │   ├── player.js                  Resolves game data, favorites, recently-played, fullscreen, native share

@@ -36,7 +36,7 @@ const FAKE_REMOTE_GAMES = [
     id: 'gm-e2e-fake-racer',
     title: 'E2E Fake Racer 3D',
     category: 'Racing',
-    url: 'https://feed.example/e2e-fake-racer',
+    url: 'https://html5.gamemonetize.co/e2e-fake-racer',
     thumb: '/games/kicau-mania/thumb.svg',
     width: 640,
     height: 480,

@@ -18,17 +18,20 @@ export const CONFIG = {
   // Hostnames allowed as an <iframe src>. The canonical /game?id={id} route
   // resolves the embed URL server-side and exposes it as a meta tag, so
   // the player never accepts a URL from the query string. This allowlist is
-  // the second line of defense for every resolved value. Anything outside
-  // this list (and outside our own games/ folder — see isAllowedEmbedUrl in
-  // utils.js) is refused before it ever reaches the DOM.
-  ALLOWED_EMBED_HOSTS: [
-    'html5.gamemonetize.co',
-    'gamemonetize.co',
-    'html5.gamemonetize.com',
-    'gamemonetize.com',
-    'play.gamepix.com',
-    'gamepix.com',
-  ],
+  // the second line of defense for every resolved value. Exact active hosts
+  // only — no suffix/wildcard matching. Anything outside this list (and
+  // outside our own games/ folder — see isAllowedEmbedUrl in utils.js) is
+  // refused before it ever reaches the DOM.
+  ALLOWED_EMBED_HOSTS: ['html5.gamemonetize.co', 'play.gamepix.com'],
+
+  // Hostnames allowed as a game thumbnail <img src>. Mirrors the hosts
+  // actually used by the live GameMonetize/GamePix feeds. Local thumbs are
+  // same-origin paths under /games/ and are validated separately.
+  ALLOWED_IMAGE_HOSTS: ['img.gamemonetize.com', 'img.gamepix.com'],
+
+  // Hostnames allowed for the optional external ad SDK (AD_SCRIPT_URL).
+  // Verified live: api.gamemonetize.com/sdk.js and play.gamepix.com/sdk.js.
+  ALLOWED_AD_SCRIPT_HOSTS: ['api.gamemonetize.com', 'play.gamepix.com'],
 
   // Games we host ourselves, prepended to whatever the API returns. `url`
   // is a same-origin relative path under games/ rather than an external

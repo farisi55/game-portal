@@ -1,5 +1,11 @@
 import { CONFIG } from './config.js';
-import { debounce, buildPlayUrl, writeSessionGames, fetchGameCatalog } from './utils.js';
+import {
+  debounce,
+  buildPlayUrl,
+  writeSessionGames,
+  fetchGameCatalog,
+  safeImageUrl,
+} from './utils.js';
 import { getFavorites, getRecentGames, toggleFavorite, isFavorite, saveRecent } from './state.js';
 
 const TABS = [
@@ -405,7 +411,7 @@ function createCardElement(game) {
   thumbWrap.className = 'game-card__thumb-wrap';
   const image = document.createElement('img');
   image.className = 'game-card__thumb';
-  image.src = String(game.thumb ?? '');
+  image.src = safeImageUrl(game.thumb, CONFIG.ALLOWED_IMAGE_HOSTS);
   image.alt = `Main Game ${String(game.title ?? '')} Gratis Tanpa Install`;
   image.loading = 'lazy';
   image.width = 512;
