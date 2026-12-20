@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.27
-changelog_version: 1.0.49
+knowledge_version: 1.6.28
+changelog_version: 1.0.50
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,36 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #043 — Ad-hoc: Tindak Lanjut Audit Keamanan Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + Audit COOP ✅
+- **Completed:** 2026-12-20
+- **Phase:** Ad-hoc (tindak lanjut Nuclei Finding #4 dari Task #042; HSTS & konfigurasi edge Cloudflare tidak diubah)
+- **Status:** OK
+- **Branch:** `main` (perubahan belum di-commit)
+- **Context:** Menutup Temuan #4 (header `X-Permitted-Cross-Domain-Policies` belum ada) tanpa meregresi kebijakan keamanan Task #042. Header harus berlaku di semua response — `/`, `/game?id={id}`, `/api/games`, hingga 404/error dan response cache — sehingga ditambahkan di jalur sentral `withSecurityHeaders()` (bukan per-route) dan diselaraskan ke `_headers` sebagai fallback statis. Sekaligus mengaudit asal `Cross-Origin-Opener-Policy: same-origin-allow-popups` (kode vs edge) dan perbedaan kapitalisasi nama header yang terlihat di response live.
+- **Files modified:**
+  - `src/index.js` — `SECURITY_HEADERS` += `'X-Permitted-Cross-Domain-Policies': 'none'`; loop header di `withSecurityHeaders()` menerapkannya ke semua response yang melewati Worker (HTML, API/JSON, aset statis, redirect, 404/410/429/503, sensitive-path 404, emulator, dan response cache); tidak ada perubahan CSP/COOP/COEP/CORP/XFO/ACAO/HSTS.
+  - `_headers` — blok global `/*` += `X-Permitted-Cross-Domain-Policies: none` sebagai fallback statis; tetap tanpa HSTS.
+  - `src/index.test.js` — assertion baru di tes jalur sensitif 404 dan tes khusus `X-Permitted-Cross-Domain-Policies: none` untuk `/`, `/game?id=local-kejar-koruptor`, `/api/games?num=4`, dan `/halaman-tidak-ada` (404).
+  - `docs/api.yaml` — daftar security header response ditambah `X-Permitted-Cross-Domain-Policies: none`; versi 1.0.6 → 1.0.7.
+  - `README.md` — catatan header hardening bersama (termasuk `X-Permitted-Cross-Domain-Policies: none`) di paragraf arsitektur header.
+  - `prd.md`, `knowledge.md`, `changelog.md` — riwayat Task #043 dan versi dokumen diperbarui.
+- **Audit findings (COOP, kapitalisasi, cache):**
+  - **Sumber COOP = kode Worker.** `withSecurityHeaders()` menghapus `Cross-Origin-Opener-Policy` lama lalu menyetel `same-origin-allow-popups` pada dokumen HTML non-emulator; `/emulator` + `/emulator/*` mendapat `same-origin` + `Cross-Origin-Embedder-Policy: require-corp`; non-HTML tidak mendapat COOP/COEP. `_headers` menyimpan nilai fallback yang sama. Tidak ada aturan edge di repo (`wrangler.toml`/config) yang menyetel COOP; nilai live `/` dan `www` yang teramati (`same-origin-allow-popups`) cocok dengan nilai kode.
+  - **Perbedaan kapitalisasi = perilaku casing runtime, bukan sumber berbeda.** Nama header HTTP case-insensitive. Workerd mempertahankan casing nama header yang sudah ada saat `Headers.set()` menimpa header yang berasal dari asset layer (`_headers`) atau response cache, sedangkan header yang dihapus lalu disetel ulang (COOP) atau belum ada (HSTS) memakai casing dari kode. Terlihat lokal: `/` → `Cross-Origin-Opener-Policy` title-case vs `cross-origin-resource-policy` lowercase; `/api/games` cache miss → `Cross-Origin-Resource-Policy` title-case, cache hit → `cross-origin-resource-policy` lowercase. Nilai kebijakan identik di keduanya; tidak ada bug fungsional.
+  - **Response cache tetap dapat header.** Asset-layer cache hit (`CF-Cache-Status: HIT`) tetap menjalankan Worker sehingga nonce CSP, `x-request-id`, dan `X-Permitted-Cross-Domain-Policies` baru muncul segar tiap request; response `caches.default` (`/api/games`) dibungkus ulang oleh `withSecurityHeaders()` pada setiap hit.
+  - **Tidak ada COEP global / perubahan HSTS.** COEP tetap hanya `/emulator*`; `SECURITY_HEADERS` HSTS dan `_headers` tidak diubah.
+- **Acceptance criteria:**
+  - [x] `X-Permitted-Cross-Domain-Policies: none` muncul di `/`, `/game?id={id}`, `/api/games`, dan 404/error (termasuk sensitive-path 404), baik cache miss maupun hit.
+  - [x] CSP nonce + `'strict-dynamic'`, `X-Frame-Options` policy, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, selective CORP, COOP non-emulator, COOP/COEP emulator, dan `Access-Control-Allow-Origin: *` tidak berubah.
+  - [x] Tidak ada COEP global; HSTS/nilai edge tidak diubah.
+  - [x] Asal COOP dan perbedaan kapitalisasi teraudit dan terdokumentasi.
+- **Verification:** `npm test` → **6 file, 262 tes lulus**; `npm run lint` → **0 error, 0 warning**. Smoke `wrangler dev` lokal (port 8787): `GET /` (2×, `CF-Cache-Status: HIT`, nonce & request-id berotasi) → `X-Permitted-Cross-Domain-Policies: none`, `COOP: same-origin-allow-popups`, `CORP: same-origin`, CSP nonce, tanpa COEP; `GET /game?id=local-kejar-koruptor` (2×) → sama; `GET /api/games` (cache miss + hit) → 200, `ACAO: *`, `CORP: cross-origin`, `X-Permitted-Cross-Domain-Policies: none`, tanpa COOP/COEP; `GET /halaman-tidak-ada` → 404, `Cache-Control: no-store`, `X-Robots-Tag: noindex, follow`, header yang sama; `GET /emulator/` → `COOP: same-origin`, `COEP: require-corp`, `X-Permitted...: none`; `GET /.env` → 404 `text/plain`, `no-store`, `CORP: cross-origin`, `X-Permitted...: none`. Header Host apex/`www` lokal (redirect HTTP→HTTPS) juga membawa header baru.
+- **Decisions made:**
+  - [ARCH] **D1 — sentralisasi di `withSecurityHeaders()`:** satu loop `SECURITY_HEADERS` menjangkau semua response; tidak ada header per-route yang bisa drift. `_headers` diselaraskan hanya sebagai fallback statis.
+  - [ARCH] **D2 — cakupan isolasi tidak diubah:** tanpa COEP global; COOP/COEP ketat hanya `/emulator*`; HSTS tetap pre-existing/edge-managed dan tidak disentuh.
+  - [ARCH] **D3 — kapitalisasi bukan temuan keamanan:** dilaporkan sebagai perilaku casing runtime/asset-layer; tidak ada perubahan kode untuk memaksa casing seragam karena header case-insensitive.
+- **Knowledge drift:** `knowledge.md` v1.6.27 → **v1.6.28**; `changelog.md` v1.0.49 → **v1.0.50**; `docs/api.yaml` v1.0.6 → **v1.0.7**; `prd.md` v1.6.13 → **v1.6.14**.
 
 ### Task #042 — Ad-hoc: Security Hardening Sisi Kode — Header, CSP Allowlist, Feed/Iframe & Jalur Sensitif ✅
 - **Completed:** 2026-12-18

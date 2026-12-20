@@ -5,7 +5,7 @@
 openapi: 3.1.0
 info:
   title: Gimboot API
-  version: 1.0.6
+  version: 1.0.7
   summary: Public read-only API and page routes of the Gimboot game portal.
   description: |
     All endpoints are public and read-only — no authentication, no cookies,
@@ -28,7 +28,8 @@ info:
       `x-request-id` response header instead.
     - **Security headers on every response:** `Strict-Transport-Security`
       (pre-existing Worker value; edge-managed), `X-Content-Type-Options:
-      nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+      nosniff`, `X-Permitted-Cross-Domain-Policies: none`,
+      `Referrer-Policy: strict-origin-when-cross-origin`,
       `Permissions-Policy`, `Cross-Origin-Resource-Policy: same-origin` on
       HTML documents (and `cross-origin` on non-HTML assets/JSON),
       `Cross-Origin-Opener-Policy: same-origin-allow-popups` on non-emulator

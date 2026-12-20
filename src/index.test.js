@@ -1749,6 +1749,7 @@ describe('Sensitive path hardening', () => {
       expect(res.headers.get('cross-origin-opener-policy')).toBe(null);
       expect(res.headers.get('cross-origin-embedder-policy')).toBe(null);
       expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+      expect(res.headers.get('x-permitted-cross-domain-policies')).toBe('none');
       expect(assetsFetch).not.toHaveBeenCalled();
       expect(globalThis.caches.default.match).not.toHaveBeenCalled();
     });
@@ -1919,6 +1920,35 @@ describe('Security headers hardening', () => {
 
     const health = await fetchWorker('/api/health');
     expect(health.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+  });
+
+  it('sets X-Permitted-Cross-Domain-Policies: none on HTML, API, and 404 responses', async () => {
+    mockFeeds();
+    const notFoundEnv = createMockEnv({
+      ASSETS: {
+        fetch: vi.fn().mockImplementation(async (request) => {
+          if (new URL(request.url).pathname === '/404') {
+            return new Response(
+              '<!DOCTYPE html><html><head><title>Not Found</title></head><body>404</body></html>',
+              { status: 200, headers: { 'Content-Type': 'text/html' } }
+            );
+          }
+          return new Response('asset miss', { status: 404 });
+        }),
+      },
+    });
+
+    const routes = [
+      ['/', createMockEnv()],
+      ['/game?id=local-kejar-koruptor', createMockEnv()],
+      ['/api/games?num=4', createMockEnv()],
+      ['/halaman-tidak-ada', notFoundEnv],
+    ];
+
+    for (const [path, env] of routes) {
+      const res = await fetchWorker(path, env);
+      expect(res.headers.get('x-permitted-cross-domain-policies')).toBe('none');
+    }
   });
 });
 

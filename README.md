@@ -52,7 +52,7 @@ Browser
   └─ <iframe src="/emulator/runtime.html">              (emulator runtime, postMessage handshake)
 ```
 
-Every response — static or dynamic — passes through the Worker first (`run_worker_first = ["/*"]` in `wrangler.toml`), so one nonce-based Content-Security-Policy can be applied consistently to everything. The one scoped exception: `/emulator/*` paths get a path-specific CSP relaxation plus COOP/COEP headers (needed for `SharedArrayBuffer`), because EmulatorJS requires `blob:` and `unsafe-eval` — catalog/game pages keep the strict policy. The static `_headers` file is kept only as a fallback for the rare case the Worker doesn't run.
+Every response — static or dynamic — passes through the Worker first (`run_worker_first = ["/*"]` in `wrangler.toml`), so one nonce-based Content-Security-Policy can be applied consistently to everything. The one scoped exception: `/emulator/*` paths get a path-specific CSP relaxation plus COOP/COEP headers (needed for `SharedArrayBuffer`), because EmulatorJS requires `blob:` and `unsafe-eval` — catalog/game pages keep the strict policy. Every response also receives the shared hardening headers from the Worker (`X-Content-Type-Options: nosniff`, `X-Permitted-Cross-Domain-Policies: none`, `Referrer-Policy`, `Permissions-Policy`, selective CORP, and COOP) — including 404/error and cached responses. The static `_headers` file is kept only as a fallback for the rare case the Worker doesn't run.
 
 ## Programmatic SEO: `/game?id={id}`
 
