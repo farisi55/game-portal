@@ -2,7 +2,6 @@ import { CONFIG } from './config.js';
 import {
   buildPlayUrl,
   isAllowedEmbedUrl,
-  isLocalGamePath,
   readSessionGames,
   fetchGameCatalog,
   safeImageUrl,
@@ -111,7 +110,6 @@ async function init() {
   }
 
   els.iframe.allow = allowAttributeFor(gameId);
-  els.iframe.setAttribute('sandbox', sandboxAttributeFor(embedUrl));
   els.iframe.title = title;
   setupFavorite();
 
@@ -183,55 +181,15 @@ function allowAttributeFor(id) {
   return 'autoplay; fullscreen';
 }
 
-/**
- * Sandbox tokens are chosen per embed source. The iframe starts with the
- * conservative default in game.html (scripts + same-origin) and is upgraded
- * only after the URL has passed the exact-host allowlist check above.
- *
- * - Local games: scripts + same-origin. They need localStorage for scores and
- *   same-origin access for the parent postMessage bridge.
- * - GameMonetize: scripts + same-origin (its SDK), popups (ads/store links),
- *   pointer lock, and user-activated top navigation. Unrestricted
- *   `allow-top-navigation` is deliberately never granted.
- * - GamePix: scripts + same-origin + popups + pointer lock. Its embed does not
- *   need top navigation.
- *
- * Fullscreen/autoplay are permission-policy features controlled by the
- * iframe `allow` attribute, not sandbox tokens.
- */
-function sandboxAttributeFor(url) {
-  if (isLocalGamePath(url)) {
-    return 'allow-scripts allow-same-origin';
-  }
-
-  try {
-    const host = new URL(url).hostname.toLowerCase();
-    if (host === 'html5.gamemonetize.co') {
-      return [
-        'allow-scripts',
-        'allow-same-origin',
-        'allow-popups',
-        'allow-popups-to-escape-sandbox',
-        'allow-pointer-lock',
-        'allow-top-navigation-by-user-activation',
-      ].join(' ');
-    }
-    if (host === 'play.gamepix.com') {
-      return [
-        'allow-scripts',
-        'allow-same-origin',
-        'allow-popups',
-        'allow-popups-to-escape-sandbox',
-        'allow-pointer-lock',
-      ].join(' ');
-    }
-  } catch {
-    // Fall through to the most restrictive value; init() already rejects
-    // malformed URLs before this point.
-  }
-
-  return '';
-}
+// The iframe is intentionally not sandboxed. Sandboxing with both
+// scripts and same-origin is self-defeating (the framed page can remove its
+// own sandbox) and triggers a Chromium console warning; removing same-origin
+// access breaks localStorage and CORS-dependent first-party/remote game
+// runtimes (e.g. module scripts and GamePix's SDK). First-party games are
+// same-origin trusted assets, while third-party embeds stay isolated by their
+// own origin, the exact-host allowlist, and CSP frame-src. The `allow`
+// attribute still controls fullscreen/autoplay (and monetization for
+// GameMonetize).
 
 function showPlayerError() {
   els.playerStatus.hidden = false;

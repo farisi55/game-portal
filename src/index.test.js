@@ -657,6 +657,17 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       expect(body).toMatch(/href="\/game\?id=local-(?!kicau-mania)[^"]+"/);
     });
 
+    it('keeps the encoded Pawzle query in its SSR play URL', async () => {
+      const url = makeUrl('/game?id=local-pawzle-maze');
+      const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
+      const body = await res.text();
+
+      expect(res.status).toBe(200);
+      expect(body).toContain(
+        '<meta name="gimboot-play-url" content="/games/pawzle-maze/index.html?embed=1&amp;parentOrigin=https%3A%2F%2Fgimboot.com">'
+      );
+    });
+
     it('301s every extra query param to the clean canonical URL in one hop', async () => {
       const malicious = '<script>alert(1)</script>';
       const url = makeUrl(
@@ -1957,6 +1968,10 @@ describe('Feed URL and thumbnail hardening', () => {
     expect(ALLOWED_EMBED_HOSTS).toEqual(['html5.gamemonetize.co', 'play.gamepix.com']);
     expect(ALLOWED_IMAGE_HOSTS).toEqual(['img.gamemonetize.com', 'img.gamepix.com']);
     expect(safeEmbedUrl('/games/kicau-mania/index.html')).toBe('/games/kicau-mania/index.html');
+    expect(
+      safeEmbedUrl('/games/pawzle-maze/index.html?embed=1&parentOrigin=https%3A%2F%2Fgimboot.com')
+    ).toBe('/games/pawzle-maze/index.html?embed=1&parentOrigin=https%3A%2F%2Fgimboot.com');
+    expect(safeEmbedUrl('/games/%2Fetc/passwd')).toBe('');
     expect(safeEmbedUrl('https://play.gamepix.com/game')).toBe('https://play.gamepix.com/game');
     expect(safeEmbedUrl('https://sub.play.gamepix.com/game')).toBe('');
     expect(safeEmbedUrl('https://play.gamepix.com.evil.example/game')).toBe('');

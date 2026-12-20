@@ -68,10 +68,13 @@ export function isLocalGamePath(rawUrl) {
     if (code <= 0x1f || code === 0x7f || code === 0x5c) return false;
   }
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) return false;
-  if (/%2e|%2f|%5c/i.test(raw)) return false;
   try {
     const parsed = new URL(raw, 'https://local.invalid');
     if (parsed.origin !== 'https://local.invalid') return false;
+    // Only the pathname is used for asset lookup; an encoded query string
+    // (e.g. Pawzle Maze's parentOrigin) is harmless and must not reject the
+    // URL. Encoded traversal/separators in the pathname are still refused.
+    if (/%2e|%2f|%5c/i.test(parsed.pathname)) return false;
     return parsed.pathname.startsWith('/games/');
   } catch {
     return false;

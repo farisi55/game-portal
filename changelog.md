@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.28
-changelog_version: 1.0.50
+knowledge_version: 1.6.29
+changelog_version: 1.0.51
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache), dan Task #044 (2026-12-20, perbaikan peringatan sandbox iframe + validasi query URL game lokal) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,35 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #044 — Ad-hoc: Perbaikan Peringatan Sandbox Iframe + Validasi Query URL Game Lokal ✅
+- **Completed:** 2026-12-20
+- **Phase:** Ad-hoc (tindak lanjut Task #042/#043; peringatan Chromium pada `/game?id=local-pawzle-maze`)
+- **Status:** OK
+- **Branch:** `dev` (perubahan belum di-commit)
+- **Context:** Chromium menampilkan peringatan `An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.` pada `/game?id=local-pawzle-maze`. Sumbernya: atribut statis `sandbox="allow-scripts allow-same-origin"` di `game.html`, `sandboxAttributeFor()` di `js/player.js` (lokal, GameMonetize, GamePix), dan iframe emulator di `emulator/index.html`. Kombinasi kedua token itu self-defeating untuk frame same-origin (game first-party dan runtime emulator dapat melepas sandbox-nya sendiri) dan tetap memicu peringatan untuk embed pihak ketiga. Saat investigasi juga ditemukan `/game?id=local-pawzle-maze` belum pernah boot (`This game link looks invalid`) karena `isLocalGamePath()`/`isSafeLocalPath()` menolak `%2F` di seluruh raw URL, padahal query kanonik Pawzle berisi `parentOrigin=https%3A%2F%2Fgimboot.com`; validasi path diperbaiki agar Pawzle bisa diverifikasi.
+- **Files modified:**
+  - `game.html` — atribut `sandbox="allow-scripts allow-same-origin"` dihapus dari iframe `#game-frame`; `referrerpolicy="strict-origin-when-cross-origin"`, `allow="autoplay; fullscreen"`, `loading="lazy"`, dan `hidden` tetap dipertahankan; tidak ada token `allow-top-navigation`/popups.
+  - `js/player.js` — fungsi `sandboxAttributeFor()` dan pemanggilan `els.iframe.setAttribute('sandbox', ...)` dihapus, import `isLocalGamePath` yang tidak terpakai dibersihkan; `allowAttributeFor()` per sumber (termasuk monetization GameMonetize) tetap; ditambah komentar alasan iframe sengaja tidak disandbox.
+  - `emulator/index.html` — atribut `sandbox="allow-scripts allow-same-origin allow-downloads allow-pointer-lock"` dihapus dari iframe `#emu-iframe`; `referrerpolicy` tetap; runtime same-origin terpercaya dan isolasi COOP/COEP tidak berubah.
+  - `js/utils.js` — `isLocalGamePath()` memeriksa `%2e|%2f|%5c` hanya pada `parsed.pathname` setelah `new URL(...)`, sehingga query tervalidasi (mis. `parentOrigin=https%3A%2F%2Fgimboot.com`) diterima; traversal/encoded separator di pathname, scheme, `//`, backslash, dan control char tetap ditolak.
+  - `functions/game.js` — penyesuaian yang sama pada `isSafeLocalPath()`; `isSafeLocalGamePath()` tetap mewajibkan pathname berada di `/games/`.
+  - `js/static-html.test.js` — regresi diperbarui: iframe `game.html`/`emulator/index.html` tidak boleh mengandung kombinasi `allow-scripts` + `allow-same-origin` maupun `allow-same-origin`, `player.js` tidak boleh menyetel sandbox/`allow-same-origin`, `referrerpolicy` dan larangan top-navigation/popup tetap diperiksa.
+  - `js/utils.test.js` — tes baru: URL Pawzle dengan query `parentOrigin` diterima `isLocalGamePath()`/`isAllowedEmbedUrl()`; `%2F`/`%5C`/`%2e%2e` di pathname tetap ditolak.
+  - `src/index.test.js` — tes SSR baru: `/game?id=local-pawzle-maze` mempertahankan `gimboot-play-url` lengkap dengan query ter-encode; tes `safeEmbedUrl()` menerima URL Pawzle dan menolak `/games/%2Fetc/passwd`.
+  - `prd.md`, `knowledge.md`, `changelog.md` — riwayat Task #044 dan versi dokumen diperbarui (frontmatter `prd.md` diselaraskan ke 1.6.15).
+- **Acceptance criteria:**
+  - [x] Tidak ada iframe di repo yang memakai kombinasi `allow-scripts` + `allow-same-origin`; `/game?id=local-pawzle-maze` tidak lagi memunculkan peringatan sandbox Chromium.
+  - [x] Pawzle boot: SSR `gimboot-play-url` utuh, iframe memuat `/games/pawzle-maze/...`, canvas tampil, `localStorage` berfungsi.
+  - [x] Ketujuh game lokal, embed GamePix remote, dan `/emulator/` tetap termuat; emulator tetap `crossOriginIsolated` dengan `SharedArrayBuffer`.
+  - [x] Query ter-encode pada URL game lokal diterima, sementara traversal/encoded separator di pathname tetap ditolak.
+  - [x] Header keamanan/isolasi Task #042/#043 (CSP nonce + allowlist `frame-src`, XFO, COOP/COEP, CORP, ACAO, `X-Permitted-Cross-Domain-Policies: none`) tidak berubah; `referrerpolicy` iframe dan allowlist host exact tetap aktif.
+- **Verification:** `npm test` → **6 file, 266 tes lulus**; `npm run lint` → **0 error, 0 warning**. Smoke Playwright pada `wrangler dev` (`http://127.0.0.1:8787`, header `CF-Connecting-IP` unik untuk menghindari rate limit): `local-pawzle-maze`, `local-kicau-mania`, `local-kejar-koruptor`, `local-ayo-kopdes`, `local-mobil-mbg`, `local-solitaire`, `local-moba`, `gp-401685`, dan `/emulator/` — semua 200, iframe `sandbox` tidak ada, kanvas/DOM game render, `localStorage` OK, runtime emulator `crossOriginIsolated=true` + `SharedArrayBuffer` tersedia, **0 peringatan/error terkait sandbox**. Catatan pre-existing di luar task: `local-moba` masih mencatat error CSP Google Fonts (`fonts.googleapis.com`) dan Pawzle di localhost mencatat warning `postMessage` karena `parentOrigin` kanonik mengarah ke `https://gimboot.com`; keduanya tidak terkait sandbox dan tidak diubah.
+- **Decisions made:**
+  - [ARCH] **D1 — trusted first-party tanpa sandbox:** game first-party dan runtime emulator adalah aset same-origin milik portal; sandbox `allow-scripts + allow-same-origin` tidak memberi isolasi nyata karena frame bisa melepasnya. Menghapus `allow-same-origin` saja merusak `localStorage`, module script (Solitaire/Moba), handshake emulator, dan `SharedArrayBuffer`.
+  - [ARCH] **D2 — embed remote tanpa sandbox, isolasi tetap berlapis:** embed GameMonetize/GamePix tetap lintas-origin (SOP browser), dibatasi exact-host allowlist + CSP `frame-src`/`frame-ancestors`, `referrerpolicy="strict-origin-when-cross-origin"`, dan permission `allow` per sumber; SDK GamePix yang bergantung cookie/localStorage tidak rusak.
+  - [ARCH] **D3 — validasi query terpisah dari pathname:** `%2e/%2f/%5c` hanya berbahaya di pathname aset; query seperti `parentOrigin` adalah data dan tidak boleh memblokir URL kanonik Pawzle.
+- **Knowledge drift:** `knowledge.md` v1.6.28 → **v1.6.29**; `changelog.md` v1.0.50 → **v1.0.51**; `prd.md` frontmatter 1.6.13 → **1.6.15** + revision row 1.6.15; `docs/api.yaml` tidak berubah (1.0.7, tidak ada perubahan API/header).
 
 ### Task #043 — Ad-hoc: Tindak Lanjut Audit Keamanan Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + Audit COOP ✅
 - **Completed:** 2026-12-20

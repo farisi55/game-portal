@@ -184,6 +184,19 @@ describe('js/utils.js', () => {
       expect(isAllowedEmbedUrl('games/ayo-kopdes', allowedHosts)).toBe(true);
     });
 
+    it('allows encoded slashes inside a local game query string (e.g. parentOrigin)', () => {
+      const pawzleUrl =
+        '/games/pawzle-maze/index.html?embed=1&parentOrigin=https%3A%2F%2Fgimboot.com';
+      expect(isLocalGamePath(pawzleUrl)).toBe(true);
+      expect(isAllowedEmbedUrl(pawzleUrl, allowedHosts)).toBe(true);
+    });
+
+    it('still rejects encoded path separators/traversal in the pathname', () => {
+      expect(isLocalGamePath('/games/%2Fetc/passwd')).toBe(false);
+      expect(isLocalGamePath('/games/%5Cevil')).toBe(false);
+      expect(isLocalGamePath('/games/%2e%2e/api/games')).toBe(false);
+    });
+
     it('returns true for allowed https hostname', () => {
       expect(isAllowedEmbedUrl('https://example.com/game', allowedHosts)).toBe(true);
     });

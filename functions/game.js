@@ -303,11 +303,14 @@ function isSafeLocalPath(rawUrl) {
   if (hasUnsafePathChars(raw)) return false;
   if (raw.startsWith('//')) return false;
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw)) return false;
-  if (/%2e|%2f|%5c/i.test(raw)) return false;
   if (!raw.startsWith('/') && !raw.startsWith('games/')) return false;
   try {
     const parsed = new URL(raw, SITE_ORIGIN);
-    return parsed.origin === new URL(SITE_ORIGIN).origin;
+    if (parsed.origin !== new URL(SITE_ORIGIN).origin) return false;
+    // Encoded slashes/dots in a query string (e.g. parentOrigin=https%3A%2F%2F…)
+    // are data, not part of the local asset path. Only guard the pathname.
+    if (/%2e|%2f|%5c/i.test(parsed.pathname)) return false;
+    return true;
   } catch {
     return false;
   }

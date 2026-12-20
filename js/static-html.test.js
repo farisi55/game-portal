@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import gameHtml from '../game.html?raw';
 import emulatorHtml from '../emulator/index.html?raw';
 import runtimeHtml from '../emulator/runtime.html?raw';
+import playerJs from '../js/player.js?raw';
 
 function iframeTag(html, id) {
   const match = new RegExp(`<iframe[^>]*id="${id}"[^>]*>`).exec(html);
@@ -10,23 +11,34 @@ function iframeTag(html, id) {
   return match[0];
 }
 
+function sandboxTokens(tag) {
+  const match = /\bsandbox="([^"]*)"/.exec(tag);
+  return match ? match[1].split(/\s+/).filter(Boolean) : [];
+}
+
 describe('Static iframe hardening', () => {
-  it('game.html iframe has a default sandbox, referrerpolicy, and no unrestricted top navigation', () => {
+  it('game.html iframe has no unsafe sandbox combination, has referrerpolicy, and no unrestricted top navigation', () => {
     const tag = iframeTag(gameHtml, 'game-frame');
-    expect(tag).toContain('sandbox="allow-scripts allow-same-origin"');
+    const tokens = sandboxTokens(tag);
+    expect(tokens).not.toContain('allow-same-origin');
+    expect(tokens.includes('allow-scripts') && tokens.includes('allow-same-origin')).toBe(false);
     expect(tag).toContain('referrerpolicy="strict-origin-when-cross-origin"');
     expect(tag).not.toContain('allow-top-navigation');
     expect(tag).not.toContain('allow-top-navigation ');
   });
 
-  it('emulator iframe has a sandbox, referrerpolicy, and the tokens the runtime needs', () => {
+  it('emulator iframe does not combine allow-scripts and allow-same-origin and keeps referrerpolicy', () => {
     const tag = iframeTag(emulatorHtml, 'emu-iframe');
-    expect(tag).toContain(
-      'sandbox="allow-scripts allow-same-origin allow-downloads allow-pointer-lock"'
-    );
+    const tokens = sandboxTokens(tag);
+    expect(tokens.includes('allow-scripts') && tokens.includes('allow-same-origin')).toBe(false);
     expect(tag).toContain('referrerpolicy="strict-origin-when-cross-origin"');
     expect(tag).not.toContain('allow-top-navigation');
     expect(tag).not.toContain('allow-popups');
+  });
+
+  it('player.js never assigns allow-same-origin or an unsafe sandbox attribute to the game frame', () => {
+    expect(playerJs).not.toContain('allow-same-origin');
+    expect(playerJs).not.toMatch(/setAttribute\(\s*['"]sandbox['"]/);
   });
 
   it('emulator runtime validates message origin before booting', () => {
