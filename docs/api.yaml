@@ -4,11 +4,13 @@
 # Task #045 (2026-12-23): canonical game URLs moved to /game/{id}/, plus
 # SSR homepage, /kategori/{slug}/ landing pages, /llms.txt, and updated
 # JSON-LD / security-header contracts.
+# Task #047 (2026-12-24): full-site English localization (lang="en",
+# og:locale en_US, inLanguage "en"); canonical paths/slugs unchanged.
 # Contract source: @knowledge §5.
 openapi: 3.1.0
 info:
   title: Gimboot API
-  version: 1.0.8
+  version: 1.0.9
   summary: Public read-only API and page routes of the Gimboot game portal.
   description: |
     All endpoints are public and read-only — no authentication, no cookies,
@@ -94,13 +96,13 @@ paths:
         The Worker intercepts `/` and augments `index.html` with `HTMLRewriter`
         before the response leaves the edge:
 
-        - Exactly one `<h1>` (`Gimboot — Game Online Gratis Tanpa Install`) and
-          the title `Gimboot — Main Game Online Gratis Tanpa Install di Browser`;
-          `<html lang="id">`; complete canonical/OG/Twitter tags
-          (`og:locale: id_ID`, `og:url: https://gimboot.com/`,
+        - Exactly one `<h1>` (`Gimboot — Free Online Games With No Install`) and
+          the title `Gimboot — Play Free Online Games Without Install in Your Browser`;
+          `<html lang="en">`; complete canonical/OG/Twitter tags
+          (`og:locale: en_US`, `og:url: https://gimboot.com/`,
           `og:image: https://gimboot.com/icon-512.png`, `twitter:card`).
         - Unique `<meta name="description">` and a visible 150–200-word
-          “Tentang Gimboot” block in the initial SSR HTML.
+          “About Gimboot” block in the initial SSR HTML.
         - Server-rendered catalog grid (`#game-grid`) with ~50 games (the seven
           first-party `local-*` titles first), each card a plain
           `<a href="/game/{id}/">` anchor with explicit thumbnail
@@ -130,17 +132,17 @@ paths:
               schema:
                 type: string
               example: |
-                <html lang="id">
+                <html lang="en">
                 <head>
-                  <title>Gimboot — Main Game Online Gratis Tanpa Install di Browser</title>
+                  <title>Gimboot — Play Free Online Games Without Install in Your Browser</title>
                   <link rel="canonical" href="https://gimboot.com/">
-                  <meta property="og:locale" content="id_ID">
+                  <meta property="og:locale" content="en_US">
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite", ...}</script>
                 </head>
                 <body>
-                  <h1>Gimboot — Game Online Gratis Tanpa Install</h1>
-                  <section class="home-about">...Tentang Gimboot (164 kata)...</section>
-                  <nav class="category-nav">...6 kategori...</nav>
+                  <h1>Gimboot — Free Online Games With No Install</h1>
+                  <section class="home-about">...About Gimboot (175 words)...</section>
+                  <nav class="category-nav">...6 categories...</nav>
                   <div id="game-grid"><a href="/game/local-kicau-mania/">...</a>...</div>
                 </body>
                 </html>
@@ -363,7 +365,7 @@ paths:
       summary: Open Graph / Twitter share page for a game
       operationId: getSharePage
       description: |
-        Stateless social-share page. Renders `lang="id"`, `og:*` and
+        Stateless social-share page. Renders `lang="en"`, `og:*` and
         `twitter:*` meta tags built from the game record (merged catalog
         **including** first-party `local-*` games) plus a
         `<meta http-equiv="refresh">` that sends human browsers to the
@@ -396,20 +398,20 @@ paths:
                 type: string
               example: |
                 <!DOCTYPE html>
-                <html lang="id">
+                <html lang="en">
                 <head>
                   <meta charset="UTF-8">
-                  <title>Main Kicau Mania Gratis di Gimboot</title>
+                  <title>Play Kicau Mania Free on Gimboot</title>
                   <meta name="robots" content="noindex, follow">
                   <meta property="og:type" content="website">
-                  <meta property="og:title" content="Main Kicau Mania Gratis di Gimboot">
+                  <meta property="og:title" content="Play Kicau Mania Free on Gimboot">
                   <meta property="og:url" content="https://gimboot.com/game/local-kicau-mania/">
                   <meta property="og:image" content="https://gimboot.com/games/kicau-mania/thumb.svg">
                   <meta name="twitter:card" content="summary_large_image">
                   <meta http-equiv="refresh" content="0; url=https://gimboot.com/game/local-kicau-mania/">
                 </head>
                 <body>
-                  <p>Memuat game... <a href="https://gimboot.com/game/local-kicau-mania/">Klik di sini</a> jika tidak dialihkan otomatis.</p>
+                  <p>Loading game... <a href="https://gimboot.com/game/local-kicau-mania/">Click here</a> if you are not redirected automatically.</p>
                 </body>
                 </html>
         '302':
@@ -472,7 +474,7 @@ paths:
           `301` to `https://gimboot.com/game/{id}/` (any extra query parameter
           is dropped in the same single hop).
         - **Missing/empty `id`, malformed slug, or unknown slug** → the
-          branded `404` document (`lang="id"`, `X-Robots-Tag: noindex,
+          branded `404` document (`lang="en"`, `X-Robots-Tag: noindex,
           follow`, no canonical, full security headers). There is deliberately
           no redirect to a dead URL.
         - **Retired or catalog-unavailable** cases resolve through the
@@ -538,24 +540,24 @@ paths:
         metadata parameters.
 
         - **Known `id`** (first-party or merged catalog) → `200` fully
-          server-rendered via HTMLRewriter: `<title>{Game} — Main Gratis di
+          server-rendered via HTMLRewriter: `<title>{Game} — Play Free on
           Gimboot</title>`, unique `<meta name="description">`, complete
-          `og:*` / `twitter:*` (including `og:locale: id_ID` and `og:image`
+          `og:*` / `twitter:*` (including `og:locale: en_US` and `og:image`
           fallback `/icon-512.png`), exactly one absolute `<link
           rel="canonical">` equal to `https://gimboot.com/game/{id}/`,
           `<meta name="robots" content="index, follow,
           max-image-preview:large">`.
           JSON-LD `VideoGame` (name, description, genre,
           url = canonical, image, applicationCategory, operatingSystem,
-          gamePlatform, inLanguage `id`, datePublished,
+          gamePlatform, inLanguage `en`, datePublished,
           isAccessibleForFree, publisher Organization, and validated
-          `embedUrl`) plus `BreadcrumbList` (`Beranda > Kategori > Game`).
+          `embedUrl`) plus `BreadcrumbList` (`Home > Category > Game`).
           No `FAQPage` or `HowTo` JSON-LD is emitted; the visible FAQ is a
           semantic `<dl>` instead.
-          Visible Indonesian body copy includes an answer-first paragraph
+          Visible English body copy includes an answer-first paragraph
           (40–60 words for first-party games), original description/tips,
           tips list, category note, feature list, visible FAQ (3–4 items for
-          first-party games), semantic breadcrumb `<ol>`, and a “Game Serupa”
+          first-party games), semantic breadcrumb `<ol>`, and a “Similar Games”
           block with exactly 6 same-category-first SSR links (never
           self-linking). Related thumbnails carry explicit `width`/`height`
           plus `loading="lazy" decoding="async"`. First-party games use the
@@ -597,14 +599,14 @@ paths:
               schema:
                 type: string
               example: |
-                <html lang="id">
+                <html lang="en">
                 <head>
-                  <title>Kicau Mania — Main Gratis di Gimboot</title>
-                  <meta name="description" content="Kicau Mania adalah game arcade santai...">
+                  <title>Kicau Mania — Play Free on Gimboot</title>
+                  <meta name="description" content="Kicau Mania is a casual arcade game about flying a songbird through bamboo obstacles. Tap the screen or press Space to flap…">
                   <link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">
                   <meta name="robots" content="index, follow, max-image-preview:large">
-                  <meta property="og:locale" content="id_ID">
-                  <meta property="og:title" content="Kicau Mania — Main Gratis di Gimboot">
+                  <meta property="og:locale" content="en_US">
+                  <meta property="og:title" content="Kicau Mania — Play Free on Gimboot">
                   <meta property="og:url" content="https://gimboot.com/game/local-kicau-mania/">
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Kicau Mania", ...}</script>
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList", ...}</script>
@@ -615,7 +617,7 @@ paths:
                     <nav aria-label="Breadcrumb"><ol>...</ol></nav>
                     <p class="game-seo__answer-first">...</p>
                     <dl class="faq-list">...</dl>
-                    <section class="related-section">...6 tautan /game/{id}/...</section>
+                    <section class="related-section">...6 links to /game/{id}/...</section>
                   </section>
                 </body>
                 </html>
@@ -634,7 +636,7 @@ paths:
         '410':
           description: |
             Retired third-party id (`gm-*`/`gp-*` no longer in the merged
-            catalog). Branded HTML (`lang="id"`) with `noindex, follow` and
+            catalog). Branded HTML (`lang="en"`) with `noindex, follow` and
             links to active games; no canonical.
           headers:
             X-Robots-Tag:
@@ -664,7 +666,7 @@ paths:
         `kartu`, `balap`, `multiplayer` (`tanpa-iklan` is not a category).
         Each page is fully server-rendered without requiring client JS:
 
-        - `<html lang="id">`, unique `<title>`/`<meta name="description">`,
+        - `<html lang="en">`, unique `<title>`/`<meta name="description">`,
           self-referencing absolute canonical
           `https://gimboot.com/kategori/{slug}/`, complete
           `og:*`/`twitter:*` tags, `<h1>`, answer-first paragraph (40–60
@@ -703,19 +705,19 @@ paths:
               schema:
                 type: string
               example: |
-                <html lang="id">
+                <html lang="en">
                 <head>
-                  <title>Game Indonesia Gratis Online di Browser — Gimboot</title>
+                  <title>Free Online Indonesian Games in Your Browser — Gimboot</title>
                   <link rel="canonical" href="https://gimboot.com/kategori/game-indonesia/">
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage", ...}</script>
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList", ...}</script>
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList", ...}</script>
                 </head>
                 <body>
-                  <h1 id="category-title">Game Indonesia Gratis Tanpa Install di Gimboot</h1>
+                  <h1 id="category-title">Free Indonesian Games With No Install on Gimboot</h1>
                   <p class="game-seo__answer-first">...</p>
                   <div class="game-grid category-grid">...SSR cards /game/{id}/...</div>
-                  <nav class="category-nav">...6 kategori...</nav>
+                  <nav class="category-nav">...6 categories...</nav>
                 </body>
                 </html>
         '301':
@@ -781,19 +783,19 @@ paths:
               example: |
                 # Gimboot
 
-                > Gimboot adalah portal game online gratis berbahasa Indonesia...
+                > Gimboot is a free online games portal with HTML5 and hand-picked local games you can play right in your browser with no install and no account.
 
-                ## Halaman Utama
-                - [Gimboot — Game Online Gratis Tanpa Install](https://gimboot.com/)
+                ## Main Page
+                - [Gimboot — Free Online Games With No Install](https://gimboot.com/)
 
-                ## Kategori
-                - [Game Indonesia](https://gimboot.com/kategori/game-indonesia/): ...
+                ## Categories
+                - [Indonesian Games](https://gimboot.com/kategori/game-indonesia/): ...
 
-                ## Game Lokal
-                - [Kicau Mania](https://gimboot.com/game/local-kicau-mania/): Arcade lokal Gimboot, gratis dimainkan di browser tanpa install.
+                ## Local Games
+                - [Kicau Mania](https://gimboot.com/game/local-kicau-mania/): Local Gimboot Arcade, free to play in the browser with no install.
 
                 ## Sitemap
-                - [Sitemap Gimboot](https://gimboot.com/sitemap.xml)
+                - [Gimboot Sitemap](https://gimboot.com/sitemap.xml)
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '429':
@@ -1052,7 +1054,7 @@ components:
   responses:
     NotFound:
       description: |
-        Branded Indonesian `404` document (`lang="id"`, `Cache-Control:
+        Branded English `404` document (`lang="en"`, `Cache-Control:
         no-store`, `X-Robots-Tag: noindex, follow`, no canonical tag), served
         with the full Worker security-header set including a nonce CSP and
         `Cross-Origin-Resource-Policy: same-origin`.
@@ -1073,9 +1075,9 @@ components:
             type: string
           example: |
             <!DOCTYPE html>
-            <html lang="id">
-            <head><title>Halaman Tidak Ditemukan — Gimboot</title></head>
-            <body><h1>404 — Halaman tidak ditemukan</h1><a href="/">Kembali ke Gimboot</a></body>
+            <html lang="en">
+            <head><title>Page Not Found — Gimboot</title></head>
+            <body><h1>404 — Page not found</h1><a href="/">Back to catalog</a></body>
             </html>
     MethodNotAllowed:
       description: Method outside `GET`/`HEAD`/`OPTIONS`.

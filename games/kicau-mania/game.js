@@ -751,7 +751,7 @@ function loop(ts) {
     MusicFX.tick();
   } catch (err) {
     // Satu frame yang gagal tidak boleh mematikan seluruh loop secara diam-diam.
-    console.error('[KicauMania] Error saat update/draw:', err);
+    console.error('[KicauMania] Error during update/draw:', err);
   }
 
   rafId = requestAnimationFrame(loop);

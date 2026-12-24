@@ -61,7 +61,7 @@ export const CONFIG = {
     {
       id: 'local-mobil-mbg',
       title: 'Mobil MBG',
-      category: 'Balap',
+      category: 'Racing',
       url: '/games/mobil-mbg/index.html',
       thumb: '/games/mobil-mbg/thumb.svg',
       width: 360,
@@ -81,7 +81,7 @@ export const CONFIG = {
     {
       id: 'local-solitaire',
       title: 'Solitaire',
-      category: 'Kartu',
+      category: 'Card Games',
       url: '/games/solitaire/index.html',
       thumb: '/games/solitaire/thumb.svg',
       width: 1024,

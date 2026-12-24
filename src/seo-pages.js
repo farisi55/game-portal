@@ -25,11 +25,11 @@ import {
 } from './data/seo-content.js';
 
 export const HOME_TITLE =
-  'Gimboot — Main Game Online Gratis Tanpa Install di Browser';
-export const HOME_H1 = 'Gimboot — Game Online Gratis Tanpa Install';
+  'Gimboot — Play Free Online Games Without Install in Your Browser';
+export const HOME_H1 = 'Gimboot — Free Online Games With No Install';
 export const HOME_DESCRIPTION = SITE_DESCRIPTION;
 export const HOME_OG_IMAGE_ALT =
-  'Gimboot — Main Game Online Gratis Tanpa Install di Browser';
+  'Gimboot — Play Free Online Games Without Install in Your Browser';
 
 const HOME_GAME_LIMIT = 50;
 const RELATED_GAMES_LIMIT = 6;
@@ -82,15 +82,15 @@ export function buildGameCardHtml(
   const loading = eager ? 'eager' : 'lazy';
   const fetchPriority = eager ? ' fetchpriority="high"' : '';
   const rawSource = String(game.source ?? '').trim();
-  const sourceLabel = rawSource === 'No Ads' ? 'Tanpa Iklan' : rawSource;
+  const sourceLabel = rawSource === 'No Ads' ? 'No Ads' : rawSource;
   const sourceBadge = showSource && sourceLabel
     ? `\n      <span class="game-card__source">${escapeHtml(sourceLabel)}</span>`
     : '';
 
   return `<a class="game-card game-card__link" href="${escapeHtmlAttr(href)}" data-game-id="${escapeHtmlAttr(game.id)}">
     <div class="game-card__thumb-wrap">
-      <img class="game-card__thumb" src="${escapeHtmlAttr(imageUrl)}" alt="Main Game ${escapeHtmlAttr(title)} Gratis Tanpa Install" width="512" height="384" loading="${loading}" decoding="async"${fetchPriority}>
-      <span class="game-card__play">\u25b6 Main</span>${sourceBadge}
+      <img class="game-card__thumb" src="${escapeHtmlAttr(imageUrl)}" alt="Play ${escapeHtmlAttr(title)} Free Online Without Install" width="512" height="384" loading="${loading}" decoding="async"${fetchPriority}>
+      <span class="game-card__play">\u25b6 Play</span>${sourceBadge}
     </div>
     <div class="game-card__body">
       <p class="game-card__title">${escapeHtml(title)}</p>
@@ -129,7 +129,7 @@ export function buildHomeHeadExtra(origin = SITE_ORIGIN) {
     alternateName: 'Gimboot Games',
     url: rootUrl,
     description: HOME_DESCRIPTION,
-    inLanguage: 'id',
+    inLanguage: 'en',
     publisher: { '@id': `${rootUrl}#organization` },
   };
 
@@ -156,7 +156,7 @@ export function buildHomeHeadExtra(origin = SITE_ORIGIN) {
     '<meta name="robots" content="index, follow, max-image-preview:large">',
     '<meta property="og:type" content="website">',
     `<meta property="og:site_name" content="${escapeHtmlAttr(SITE_NAME)}">`,
-    '<meta property="og:locale" content="id_ID">',
+    '<meta property="og:locale" content="en_US">',
     `<meta property="og:title" content="${escapeHtmlAttr(HOME_TITLE)}">`,
     `<meta property="og:description" content="${escapeHtmlAttr(HOME_DESCRIPTION)}">`,
     `<meta property="og:url" content="${escapeHtmlAttr(rootUrl)}">`,
@@ -193,7 +193,7 @@ export function buildCategoryJsonLdScripts(
     name: category.h1,
     description: category.metaDescription,
     url: canonical,
-    inLanguage: 'id',
+    inLanguage: 'en',
     isPartOf: {
       '@type': 'WebSite',
       name: SITE_NAME,
@@ -207,7 +207,7 @@ export function buildCategoryJsonLdScripts(
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     '@id': itemListId,
-    name: `Daftar ${category.name} di ${SITE_NAME}`,
+    name: `${category.name} Games on ${SITE_NAME}`,
     numberOfItems: validGames.length,
     itemListElement: validGames.map((game, index) => ({
       '@type': 'ListItem',
@@ -225,7 +225,7 @@ export function buildCategoryJsonLdScripts(
       {
         '@type': 'ListItem',
         position: 1,
-        name: 'Beranda',
+        name: 'Home',
         item: rootUrl,
       },
       {
@@ -252,8 +252,8 @@ export function buildCategoryNavHtml(currentSlug = '') {
     return `<li><a href="${escapeHtmlAttr(categoryCanonicalPath(category.slug))}"${currentAttr}>${escapeHtml(category.name)}</a></li>`;
   }).join('\n      ');
 
-  return `<nav class="category-nav" aria-label="Kategori game">
-    <h2 class="category-nav__title">Kategori Game</h2>
+  return `<nav class="category-nav" aria-label="Game categories">
+    <h2 class="category-nav__title">Game Categories</h2>
     <ul class="category-nav__list">
       ${links}
     </ul>
@@ -268,17 +268,17 @@ function siteHeaderHtml() {
       <img src="/icon-192.png" alt="" class="brand-icon" width="64" height="64">
       <span class="brand-text">
         <span class="wordmark">GIMBOOT</span>
-        <span class="tagline">Tanpa Install, Langsung Main, Seru!</span>
+        <span class="tagline">No Install, Play Instantly, Fun!</span>
       </span>
     </a>
-    <a href="/" class="btn btn--ghost ml-auto">&larr; Kembali ke Katalog</a>
+    <a href="/" class="btn btn--ghost ml-auto">&larr; Back to Catalog</a>
   </div>
 </header>`;
 }
 
 function siteFooterHtml() {
   return `<footer class="site-footer">
-  <p>Gimboot — main game online gratis tanpa install. &copy; 2026 Powered by <a href="https://hazanacorp.farisi55.workers.dev/" target="_blank" rel="noopener">Hazana Corp</a>.</p>
+  <p>Gimboot — play free online games with no install. &copy; 2026 Powered by <a href="https://hazanacorp.farisi55.workers.dev/" target="_blank" rel="noopener">Hazana Corp</a>.</p>
 </footer>`;
 }
 
@@ -304,7 +304,7 @@ export function buildCategoryPageHtml(
   const total = (categoryGames || []).filter((game) => game && game.id && game.title).length;
 
   return `<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -323,7 +323,7 @@ export function buildCategoryPageHtml(
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${escapeHtmlAttr(SITE_NAME)}">
-<meta property="og:locale" content="id_ID">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="${escapeHtmlAttr(title)}">
 <meta property="og:description" content="${escapeHtmlAttr(description)}">
 <meta property="og:url" content="${escapeHtmlAttr(canonical)}">
@@ -342,7 +342,7 @@ ${siteHeaderHtml()}
 <main class="category-page">
   <nav class="game-seo__breadcrumb" aria-label="Breadcrumb">
     <ol>
-      <li><a href="/">Beranda</a></li>
+      <li><a href="/">Home</a></li>
       <li aria-current="page">${escapeHtml(category.name)}</li>
     </ol>
   </nav>
@@ -354,7 +354,7 @@ ${siteHeaderHtml()}
   </section>
 
   <section class="category-games" aria-labelledby="category-games-title">
-    <h2 id="category-games-title">Daftar Game ${escapeHtml(category.name)} (${total})</h2>
+    <h2 id="category-games-title">${escapeHtml(category.name)} Games (${total})</h2>
     <div class="game-grid category-grid">
       ${gridHtml}
     </div>
@@ -362,7 +362,7 @@ ${siteHeaderHtml()}
 
   ${categoryNav}
 
-  <p class="category-back"><a href="/">Lihat semua game gratis di ${escapeHtml(SITE_NAME)}</a></p>
+  <p class="category-back"><a href="/">See all free games on ${escapeHtml(SITE_NAME)}</a></p>
 </main>
 ${siteFooterHtml()}
 </body>
@@ -380,7 +380,7 @@ export function buildLlmsTxt(localGames = [], origin = SITE_ORIGIN) {
     .filter((game) => game && game.id && game.title)
     .map(
       (game) =>
-        `- [${game.title}](${gameCanonicalUrl(game, origin)}): ${game.category || 'Game'} lokal Gimboot, gratis dimainkan di browser tanpa install.`
+        `- [${game.title}](${gameCanonicalUrl(game, origin)}): Local Gimboot ${game.category || 'Game'}, free to play in the browser with no install.`
     )
     .join('\n');
 
@@ -388,17 +388,17 @@ export function buildLlmsTxt(localGames = [], origin = SITE_ORIGIN) {
 
 > ${SITE_DESCRIPTION}
 
-## Halaman Utama
-- [Gimboot — Game Online Gratis Tanpa Install](${origin}/)
+## Main Page
+- [Gimboot — Free Online Games With No Install](${origin}/)
 
-## Kategori
+## Categories
 ${categoryLines}
 
-## Game Lokal
+## Local Games
 ${localLines}
 
 ## Sitemap
-- [Sitemap Gimboot](${origin}/sitemap.xml)
+- [Gimboot Sitemap](${origin}/sitemap.xml)
 `;
 }
 

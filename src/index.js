@@ -214,7 +214,7 @@ const LOCAL_GAMES = [
     title: 'Kicau Mania',
     category: 'Arcade',
     description:
-      'Kicau Mania adalah game arcade santai tentang menerbangkan burung kicau melewati rintangan bambu. Ketuk layar atau tekan Spasi untuk mengepak, jaga ketinggian, dan lewati celah bambu sebanyak mungkin untuk mencetak skor tinggi di browser. Cocok untuk sesi singkat di ponsel maupun desktop.',
+      'Kicau Mania is a casual arcade game about flying a songbird through bamboo obstacles. Tap the screen or press Space to flap, keep your height, and clear as many bamboo gaps as possible to score high in your browser. Great for short sessions on phone or desktop.',
     url: '/games/kicau-mania/index.html',
     thumb: '/games/kicau-mania/thumb.svg',
     width: 360,
@@ -226,7 +226,7 @@ const LOCAL_GAMES = [
     title: 'Ayo ke Kopdes',
     category: 'Arcade',
     description:
-      'Ayo ke Kopdes adalah endless runner bertema perjalanan ke minimarket desa. Lompati batu dan parit, waspadai gagak yang terbang lebih cepat setelah skor 60, lalu kumpulkan skor sebanyak mungkin dengan keyboard atau sentuhan layar. Game lokal ini mudah dipelajari dan cocok untuk semua usia.',
+      'Ayo ke Kopdes is an endless runner themed around a trip to the village minimarket. Jump over rocks and ditches, watch for crows that fly faster after a score of 60, then collect as many points as possible with keyboard or touch controls. This local game is easy to learn and suitable for all ages.',
     url: '/games/ayo-kopdes/index.html',
     thumb: '/games/ayo-kopdes/thumb.svg',
     width: 960,
@@ -236,9 +236,9 @@ const LOCAL_GAMES = [
   {
     id: 'local-mobil-mbg',
     title: 'Mobil MBG',
-    category: 'Balap',
+    category: 'Racing',
     description:
-      'Mobil MBG adalah game menyetir santai bertema pengantaran makanan. Kemudikan van di tiga lajur, kumpulkan kotak makanan, hindari mobil dan genangan oli, lalu jaga tiga nyawa Anda selama mungkin dengan keyboard atau sentuhan layar. Kontrolnya sederhana dan langsung terasa di ponsel maupun desktop.',
+      'Mobil MBG is a casual driving game themed around food delivery. Drive a van across three lanes, collect food boxes, avoid cars and oil spills, and keep your three lives for as long as possible with keyboard or touch controls. Controls are simple and feel natural on phone or desktop.',
     url: '/games/mobil-mbg/index.html',
     thumb: '/games/mobil-mbg/thumb.svg',
     width: 360,
@@ -250,7 +250,7 @@ const LOCAL_GAMES = [
     title: 'Kejar Koruptor',
     category: 'Arcade',
     description:
-      'Kejar Koruptor adalah endless runner pseudo-3D bertema kaburnya seorang koruptor dari kejaran KPK. Berpindah lajur, lompati polisi dan dokumen bukti, kumpulkan kantong uang, dan kejar skor tertinggi dengan keyboard atau sentuhan layar. Temponya cepat, tetapi kontrolnya tetap mudah dipahami pemain baru.',
+      'Kejar Koruptor is a pseudo-3D endless runner themed around a corruptor fleeing a KPK chase. Switch lanes, jump over police and evidence documents, collect money bags, and chase the highest score with keyboard or touch controls. The pace is fast, but the controls stay easy for new players to understand.',
     url: '/games/kejar-koruptor/index.html',
     thumb: '/games/kejar-koruptor/thumb.svg',
     width: 360,
@@ -260,9 +260,9 @@ const LOCAL_GAMES = [
   {
     id: 'local-solitaire',
     title: 'Solitaire',
-    category: 'Kartu',
+    category: 'Card Games',
     description:
-      'Solitaire di Gimboot adalah permainan kartu Klondike klasik yang bisa dimainkan langsung di browser. Pilih Draw 1 atau Draw 3, seret kartu antar-tumpukan, gunakan hint atau undo, dan selesaikan permainan dengan skor serta waktu terbaik Anda. Tidak perlu akun atau instal, cukup buka halaman dan mulai menyusun kartu.',
+      'Solitaire on Gimboot is a classic Klondike card game you can play right in your browser. Choose Draw 1 or Draw 3, drag cards between piles, use hints or undo, and finish the game with your best score and time. No account or install needed; just open the page and start arranging cards.',
     url: '/games/solitaire/index.html',
     thumb: '/games/solitaire/thumb.svg',
     width: 1024,
@@ -274,7 +274,7 @@ const LOCAL_GAMES = [
     title: 'Moba DOTA',
     category: 'Multiplayer',
     description:
-      'Moba DOTA adalah game MOBA 3D yang dimainkan langsung di browser. Pilih hero, bergerak dengan WASD dan mouse, gunakan kemampuan unik, hancurkan menara, lindungi inti, dan kumpulkan emas untuk memenangkan pertempuran. Grafis tiga dimensi dan pertarungan bergelombang membuatnya terasa berbeda dari game arcade biasa.',
+      'Moba DOTA is a 3D MOBA game played right in your browser. Pick a hero, move with WASD and the mouse, use unique abilities, destroy towers, protect the core, and collect gold to win battles. Three-dimensional graphics and wave combat make it feel different from ordinary arcade games.',
     url: '/games/moba/index.html',
     thumb: '/games/moba/thumb.svg',
     width: 1280,
@@ -286,7 +286,7 @@ const LOCAL_GAMES = [
     title: 'Pawzle Maze',
     category: 'Puzzle',
     description:
-      'Pawzle Maze adalah game labirin santai di mana Miko si kucing mencari ikan di jalur tunggal. Mainkan lima tingkat kesulitan dari 7 × 7 hingga 34 × 34 dengan tombol panah, WASD, sentuhan, atau geser layar, lalu simpan waktu terbaik. Setiap tingkat membuat susunan labirin baru yang menantang ketelitian.',
+      'Pawzle Maze is a casual maze game where Miko the cat searches for fish along a single path. Play five difficulty levels from 7 × 7 up to 34 × 34 with arrow keys, WASD, touch, or screen dragging, then save your best time. Each level creates a new maze layout that challenges your carefulness.',
     url: '/games/pawzle-maze/index.html?embed=1&parentOrigin=https%3A%2F%2Fgimboot.com',
     thumb: '/games/pawzle-maze/thumb.svg',
     width: 960,
@@ -762,22 +762,22 @@ export async function handleShareRoute(request, url, env, ctx) {
     const targetUrl = gameCanonicalUrl(game, SITE_ORIGIN);
 
     const imageUrl = safeImageUrl(game.thumb, SITE_ORIGIN);
-    const description = `Mainkan ${game.title} gratis di ${SITE_NAME}. Game ${game.category || 'HTML5'} tanpa install yang langsung bisa dimainkan di browser.`;
+    const description = `Play ${game.title} free on ${SITE_NAME}. A no-install ${game.category || 'HTML5'} game you can play right in your browser.`;
 
     const html = `<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Main ${escapeHtmlAttr(game.title)} Gratis di ${SITE_NAME}</title>
+  <title>Play ${escapeHtmlAttr(game.title)} Free on ${SITE_NAME}</title>
   <meta name="robots" content="noindex, follow">
 
   <!-- Open Graph / Facebook / Threads -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${escapeHtmlAttr(SITE_NAME)}">
-  <meta property="og:locale" content="id_ID">
+  <meta property="og:locale" content="en_US">
   <meta property="og:url" content="${escapeHtmlAttr(targetUrl)}">
-  <meta property="og:title" content="Main ${escapeHtmlAttr(game.title)} Gratis di ${escapeHtmlAttr(SITE_NAME)}">
+  <meta property="og:title" content="Play ${escapeHtmlAttr(game.title)} Free on ${escapeHtmlAttr(SITE_NAME)}">
   <meta property="og:description" content="${escapeHtmlAttr(description)}">
   <meta property="og:image" content="${escapeHtmlAttr(imageUrl)}">
 
@@ -791,7 +791,7 @@ export async function handleShareRoute(request, url, env, ctx) {
   <meta http-equiv="refresh" content="0; url=${escapeHtmlAttr(targetUrl)}">
 </head>
 <body>
-  <p>Memuat game... <a href="${escapeHtmlAttr(targetUrl)}">Klik di sini</a> jika tidak dialihkan otomatis.</p>
+  <p>Loading game... <a href="${escapeHtmlAttr(targetUrl)}">Click here</a> if you are not redirected automatically.</p>
 </body>
 </html>`;
 
@@ -885,7 +885,7 @@ export async function handleHomeRoute(request, _url, env, ctx) {
   const headExtra = buildHomeHeadExtra(SITE_ORIGIN);
 
   return new HTMLRewriter()
-    .on('html', new SetAttribute('lang', 'id'))
+    .on('html', new SetAttribute('lang', 'en'))
     .on('link[rel="canonical"]', new RemoveElement())
     .on('meta[name="description"]', new RemoveElement())
     .on('meta[name="robots"]', new RemoveElement())
@@ -1177,28 +1177,28 @@ export async function resolveGameById(gameId, env, ctx) {
 }
 
 const FALLBACK_404_HTML = `<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Game Tidak Ditemukan — Gimboot</title>
+<title>Game Not Found — Gimboot</title>
 <meta name="robots" content="noindex, follow">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">Tanpa Install, Langsung Main, Seru!</span></span></a>
+    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Play Instantly, Fun!</span></span></a>
   </div>
 </header>
 <main>
   <div class="status-block">
-    <p class="status-title">Game tidak ditemukan</p>
-    <p class="status-subtitle">Game yang Anda cari tidak ada di katalog atau sudah tidak tersedia.</p>
-    <a class="btn btn--primary" href="/">Kembali ke Katalog</a>
+    <p class="status-title">Game not found</p>
+    <p class="status-subtitle">The game you are looking for is not in the catalog or is no longer available.</p>
+    <a class="btn btn--primary" href="/">Back to Catalog</a>
   </div>
 </main>
-<footer class="site-footer"><p>Gimboot — main game online gratis tanpa install.</p></footer>
+<footer class="site-footer"><p>Gimboot — play free online games with no install.</p></footer>
 </body>
 </html>`;
 
@@ -1232,10 +1232,10 @@ export async function notFoundResponse(request, env) {
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   });
 
-  // Guarantee the Indonesian document language even if an older 404 asset is
+  // Guarantee the English document language even if an older 404 asset is
   // deployed, and never let a canonical tag leak onto an error document.
   const transformed = new HTMLRewriter()
-    .on('html', new SetAttribute('lang', 'id'))
+    .on('html', new SetAttribute('lang', 'en'))
     .on('link[rel="canonical"]', new RemoveElement())
     .transform(response);
 
@@ -1265,35 +1265,35 @@ export async function goneResponse(request, gameId, popularGames = []) {
 
   const gamesHtml = links.length
     ? `<ul class="game-seo__related-links">${links.join('')}</ul>`
-    : '<p><a href="/">Lihat semua game gratis di Gimboot</a>.</p>';
+    : '<p><a href="/">See all free games on Gimboot</a>.</p>';
 
   const html = `<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Game Tidak Lagi Tersedia — Gimboot</title>
+<title>Game No Longer Available — Gimboot</title>
 <meta name="robots" content="noindex, follow">
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">Tanpa Install, Langsung Main, Seru!</span></span></a>
+    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Play Instantly, Fun!</span></span></a>
   </div>
 </header>
 <main>
   <div class="status-block">
-    <p class="status-title">Game ini sudah tidak tersedia</p>
-    <p class="status-subtitle">Game <strong>${escapeHtmlAttr(gameId)}</strong> sudah dihapus dari katalog penyedia dan tidak bisa dimainkan lagi.</p>
-    <a class="btn btn--primary" href="/">Kembali ke Katalog</a>
+    <p class="status-title">This game is no longer available</p>
+    <p class="status-subtitle">The game <strong>${escapeHtmlAttr(gameId)}</strong> has been removed from the provider catalog and is no longer playable.</p>
+    <a class="btn btn--primary" href="/">Back to Catalog</a>
   </div>
   <section class="game-info game-seo" aria-labelledby="gone-games-title">
-    <h2 id="gone-games-title">Game Populer Lainnya</h2>
+    <h2 id="gone-games-title">Other Popular Games</h2>
     ${gamesHtml}
   </section>
 </main>
-<footer class="site-footer"><p>Gimboot — main game online gratis tanpa install.</p></footer>
+<footer class="site-footer"><p>Gimboot — play free online games with no install.</p></footer>
 </body>
 </html>`;
 
@@ -1315,17 +1315,17 @@ export async function goneResponse(request, gameId, popularGames = []) {
  */
 export function serviceUnavailableResponse(request) {
   const html = `<!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sementara Tidak Tersedia — Gimboot</title>
+<title>Temporarily Unavailable — Gimboot</title>
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<header class="site-header"><div class="header-inner"><a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">Tanpa Install, Langsung Main, Seru!</span></span></a></div></header>
-<main><div class="status-block"><p class="status-title">Katalog sedang dimuat ulang</p><p class="status-subtitle">Coba muat ulang halaman ini beberapa saat lagi.</p><a class="btn btn--primary" href="/">Kembali ke Katalog</a></div></main>
-<footer class="site-footer"><p>Gimboot — main game online gratis tanpa install.</p></footer>
+<header class="site-header"><div class="header-inner"><a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Play Instantly, Fun!</span></span></a></div></header>
+<main><div class="status-block"><p class="status-title">The catalog is reloading</p><p class="status-subtitle">Try reloading this page again in a moment.</p><a class="btn btn--primary" href="/">Back to Catalog</a></div></main>
+<footer class="site-footer"><p>Gimboot — play free online games with no install.</p></footer>
 </body>
 </html>`;
 

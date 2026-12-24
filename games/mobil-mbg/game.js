@@ -149,7 +149,7 @@ function buildEnemyCarSVG(body, shade, glass, aggressive) {
   </svg>`;
 }
 
-// --- POLICE CAR: same sedan shape as enemy but police livery (white-blue, POLISI).
+// --- POLICE CAR: same sedan shape as enemy but police livery (white-blue, POLICE).
 // Separated so it reads instantly vs red/yellow traffic. ViewBox 56x94 same as enemy.
 function buildPoliceCarSVG() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 94">
@@ -173,8 +173,8 @@ function buildPoliceCarSVG() {
     <rect x="16" y="6" width="10" height="5" rx="2" fill="#e53935"/>
     <rect x="30" y="6" width="10" height="5" rx="2" fill="#1e88e5"/>
     <rect x="12" y="10" width="32" height="3" rx="1.2" fill="#22242c"/>
-    <!-- POLISI text on roof/stripe -->
-    <text x="28" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.2" font-weight="900" letter-spacing="0.6" fill="#ffffff">POLISI</text>
+    <!-- POLICE text on roof/stripe -->
+    <text x="28" y="46" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.2" font-weight="900" letter-spacing="0.6" fill="#ffffff">POLICE</text>
     <!-- headlights / taillights -->
     <rect x="7" y="86" width="8" height="4.5" rx="2" fill="#fff3c4"/>
     <rect x="41" y="86" width="8" height="4.5" rx="2" fill="#fff3c4"/>

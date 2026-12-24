@@ -2,11 +2,11 @@
   'use strict';
 
   const LEVELS = {
-    easy: { label: 'EASY', title: 'Labirin pemanasan', size: 7, algorithm: 'dfs', braid: 0, uniqueRoute: true, goalFraction: 0.65, color: '#78bf9b' },
-    medium: { label: 'MEDIUM', title: 'Labirin satu jalur', size: 14, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#e9b65e' },
-    hard: { label: 'HARD', title: 'Labirin buntu dan berliku', size: 18, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#ed9b71' },
-    veryhard: { label: 'VERY HARD', title: 'Labirin kompleks satu jalur', size: 24, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#e8899b' },
-    nightmare: { label: 'NIGHTMARE', title: 'Labirin ekstrem tanpa jalan pintas', size: 34, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#cf5572' }
+    easy: { label: 'EASY', title: 'Warm-up maze', size: 7, algorithm: 'dfs', braid: 0, uniqueRoute: true, goalFraction: 0.65, color: '#78bf9b' },
+    medium: { label: 'MEDIUM', title: 'Single-path maze', size: 14, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#e9b65e' },
+    hard: { label: 'HARD', title: 'Dead ends and winding paths', size: 18, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#ed9b71' },
+    veryhard: { label: 'VERY HARD', title: 'Complex single-path maze', size: 24, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#e8899b' },
+    nightmare: { label: 'NIGHTMARE', title: 'Extreme maze with no shortcuts', size: 34, algorithm: 'prim', braid: 0, uniqueRoute: true, color: '#cf5572' }
   };
 
   const LEVEL_ORDER = Object.keys(LEVELS);
@@ -328,11 +328,11 @@
   };
 
   function updateMusicControls() {
-    const label = audio.enabled ? 'Musik ON' : 'Musik OFF';
+    const label = audio.enabled ? 'Music ON' : 'Music OFF';
     els.musicLabel.textContent = label;
     els.musicToggle.setAttribute('aria-pressed', String(audio.enabled));
-    els.musicToggle.title = audio.enabled ? 'Matikan musik' : 'Aktifkan musik';
-    els.menuMusicLabel.textContent = audio.enabled ? 'Matikan musik' : 'Aktifkan musik';
+    els.musicToggle.title = audio.enabled ? 'Turn music off' : 'Turn music on';
+    els.menuMusicLabel.textContent = audio.enabled ? 'Turn music off' : 'Turn music on';
     els.musicSwitch.textContent = audio.enabled ? 'ON' : 'OFF';
     els.musicSwitch.classList.toggle('is-off', !audio.enabled);
   }
@@ -360,7 +360,7 @@
     state.goal = generated.goal;
     state.mazeMetrics = generated.metrics;
     resetRun();
-    els.mazeSize.textContent = `${config.size} × ${config.size} petak`;
+    els.mazeSize.textContent = `${config.size} × ${config.size} cells`;
     emitPortalEvent('level-change', { level, label: config.label, size: config.size, bestTime: state.bestTimes[level] ?? null, globalBestTime: getGlobalBestTime(), mazeMetrics: state.mazeMetrics });
   }
 
@@ -372,7 +372,7 @@
     state.elapsed = 0;
     state.won = false;
     els.winModal.hidden = true;
-    els.gameStatus.textContent = 'Satu jalur benar · jalan buntu harus ditelusuri kembali.';
+    els.gameStatus.textContent = 'One correct path · dead ends must be retraced.';
     updateStats();
     drawMaze();
     if (audio.enabled && audio.context && audio.unlocked) audio.startMusic();
@@ -432,7 +432,7 @@
     audio.startMusic();
 
     if (nextX === state.goal.x && nextY === state.goal.y) finishGame();
-    else els.gameStatus.textContent = 'Terus jalan, Miko!';
+    else els.gameStatus.textContent = 'Keep going, Miko!';
     updateStats();
     drawMaze();
     animateSprite();
@@ -450,8 +450,8 @@
       saveBestTimes();
     }
 
-    els.gameStatus.textContent = 'Misi berhasil! Miko kenyang.';
-    els.winLevelLabel.textContent = `LEVEL ${LEVELS[state.level].label} SELESAI`;
+    els.gameStatus.textContent = 'Mission complete! Miko is full.';
+    els.winLevelLabel.textContent = `LEVEL ${LEVELS[state.level].label} COMPLETE`;
     els.completionTime.textContent = formatTime(state.elapsed);
     els.completionSteps.textContent = String(state.steps);
     const bestAfterFinish = Number(state.bestTimes[state.level]);
@@ -461,10 +461,10 @@
 
     if (isNewRecord) {
       els.recordSummary.textContent = hadPreviousBest
-        ? `REKOR BARU! Lebih cepat dari rekor sebelumnya (${formatTime(previousBest)}).`
-        : 'REKOR PERTAMA! Ini catatan terbaik pertamamu untuk level ini.';
+        ? `NEW RECORD! Faster than your previous best (${formatTime(previousBest)}).`
+        : 'FIRST RECORD! This is your first best time on this level.';
     } else {
-      els.recordSummary.textContent = `Belum memecahkan rekor. Rekor terbaikmu tetap ${formatTime(previousBest)}.`;
+      els.recordSummary.textContent = `Record not beaten. Your best time is still ${formatTime(previousBest)}.`;
     }
 
     const currentIndex = LEVEL_ORDER.indexOf(state.level);
@@ -472,7 +472,7 @@
     els.nextLevelButton.hidden = !hasNextLevel;
     if (hasNextLevel) {
       const nextLabel = LEVELS[LEVEL_ORDER[currentIndex + 1]].label;
-      els.nextLevelButton.innerHTML = `Lanjut ke ${nextLabel === 'VERY HARD' ? 'Very Hard' : nextLabel[0] + nextLabel.slice(1).toLowerCase()} <span>→</span>`;
+      els.nextLevelButton.innerHTML = `Next: ${nextLabel === 'VERY HARD' ? 'Very Hard' : nextLabel[0] + nextLabel.slice(1).toLowerCase()} <span>→</span>`;
       els.nextLevelButton.dataset.nextLevel = LEVEL_ORDER[currentIndex + 1];
     }
 

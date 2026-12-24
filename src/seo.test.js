@@ -176,27 +176,27 @@ beforeEach(() => {
 });
 
 describe('Homepage SSR (/): SEO, AEO, structured data, and security', () => {
-  it('renders the full Indonesian homepage shell with one H1 and complete OG/Twitter tags', async () => {
+  it('renders the full English homepage shell with one H1 and complete OG/Twitter tags', async () => {
     const res = await fetchPath('/');
     const body = await res.text();
 
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
-    expect(body).toMatch(/<html[^>]*lang="id"/i);
+    expect(body).toMatch(/<html[^>]*lang="en"/i);
     expect(body).toContain(
-      '<title>Gimboot — Main Game Online Gratis Tanpa Install di Browser</title>'
+      '<title>Gimboot — Play Free Online Games Without Install in Your Browser</title>'
     );
     const h1s = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
     expect(h1s).toHaveLength(1);
-    expect(textContent(h1s[0][1])).toBe('Gimboot — Game Online Gratis Tanpa Install');
+    expect(textContent(h1s[0][1])).toBe('Gimboot — Free Online Games With No Install');
 
     expect((body.match(/name="description"/g) || [])).toHaveLength(1);
     expect(body).toContain(
-      '<meta name="description" content="Gimboot adalah portal game online gratis berbahasa Indonesia. Mainkan game HTML5 dan game lokal pilihan langsung di browser tanpa install atau daftar akun.">'
+      '<meta name="description" content="Gimboot is a free online games portal with HTML5 and hand-picked local games you can play right in your browser with no install and no account.">'
     );
-    expect(body).toContain('<meta property="og:locale" content="id_ID">');
+    expect(body).toContain('<meta property="og:locale" content="en_US">');
     expect(body).toContain(
-      '<meta property="og:title" content="Gimboot — Main Game Online Gratis Tanpa Install di Browser">'
+      '<meta property="og:title" content="Gimboot — Play Free Online Games Without Install in Your Browser">'
     );
     expect(body).toContain('<meta property="og:description"');
     expect(body).toContain('<meta property="og:url" content="https://gimboot.com/">');
@@ -208,7 +208,7 @@ describe('Homepage SSR (/): SEO, AEO, structured data, and security', () => {
     expect((body.match(/rel="canonical"/g) || [])).toHaveLength(1);
     expect((body.match(/name="robots"/g) || [])).toHaveLength(1);
 
-    // Visible "Tentang Gimboot" block on SSR, ~150–200 words.
+    // Visible "About Gimboot" block on SSR, ~150–200 words.
     const about = body.match(
       /<section class="home-about"[\s\S]*?<p>([\s\S]*?)<\/p>/
     );
@@ -310,7 +310,7 @@ describe('Homepage SSR (/): SEO, AEO, structured data, and security', () => {
     const organization = objects.find((item) => item['@type'] === 'Organization');
     expect(website).toBeTruthy();
     expect(website.url).toBe('https://gimboot.com/');
-    expect(website.inLanguage).toBe('id');
+    expect(website.inLanguage).toBe('en');
     expect(organization).toBeTruthy();
     expect(organization.url).toBe('https://gimboot.com/');
     expect(organization.sameAs).toBeUndefined();
@@ -361,7 +361,7 @@ describe('Category landing pages (/kategori/<slug>/)', () => {
       bodies.set(category.slug, body);
 
       expect(res.status).toBe(200);
-      expect(body).toMatch(/<html[^>]*lang="id"/i);
+      expect(body).toMatch(/<html[^>]*lang="en"/i);
       expect(body).toContain(
         `<link rel="canonical" href="https://gimboot.com/kategori/${category.slug}/">`
       );
@@ -375,7 +375,7 @@ describe('Category landing pages (/kategori/<slug>/)', () => {
       expect(body).toContain(
         `<meta property="og:url" content="https://gimboot.com/kategori/${category.slug}/">`
       );
-      expect(body).toContain('<meta property="og:locale" content="id_ID">');
+      expect(body).toContain('<meta property="og:locale" content="en_US">');
       expect(body).toContain('<meta property="og:description"');
       expect(body).toContain(
         '<meta property="og:image" content="https://gimboot.com/icon-512.png">'
@@ -412,7 +412,7 @@ describe('Category landing pages (/kategori/<slug>/)', () => {
 
       // Semantic breadcrumb + cross-navigation between categories.
       expect(body).toMatch(
-        /<nav class="game-seo__breadcrumb"[\s\S]*?<ol>[\s\S]*?<li><a href="\/">Beranda<\/a><\/li>[\s\S]*?<li aria-current="page">/
+        /<nav class="game-seo__breadcrumb"[\s\S]*?<ol>[\s\S]*?<li><a href="\/">Home<\/a><\/li>[\s\S]*?<li aria-current="page">/
       );
       for (const other of CATEGORY_SLUGS) {
         expect(body).toContain(`href="/kategori/${other}/"`);
@@ -500,7 +500,7 @@ describe('Category landing pages (/kategori/<slug>/)', () => {
       expect(res.status).toBe(404);
       expect(res.headers.get('location')).toBe(null);
       expect(res.headers.get('x-robots-tag')).toContain('noindex');
-      expect(body).toMatch(/<html[^>]*lang="id"/i);
+      expect(body).toMatch(/<html[^>]*lang="en"/i);
       expect(body).not.toContain('rel="canonical"');
       expectHardenedHeaders(res);
     }
@@ -523,7 +523,7 @@ describe('/llms.txt', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8');
     expect(body.startsWith('# Gimboot')).toBe(true);
-    expect(body).toContain('[Gimboot — Game Online Gratis Tanpa Install](https://gimboot.com/)');
+    expect(body).toContain('[Gimboot — Free Online Games With No Install](https://gimboot.com/)');
     for (const slug of CATEGORY_SLUGS) {
       expect(body).toContain(`https://gimboot.com/kategori/${slug}/`);
     }
@@ -549,8 +549,8 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).toMatch(/<html[^>]*lang="id"/i);
-    expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
+    expect(body).toMatch(/<html[^>]*lang="en"/i);
+    expect(body).toContain('<title>Kicau Mania — Play Free on Gimboot</title>');
     expect(body).toContain(
       '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
     );
@@ -558,7 +558,7 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
     expect(body).toContain(
       '<meta property="og:url" content="https://gimboot.com/game/local-kicau-mania/">'
     );
-    expect(body).toContain('<meta property="og:locale" content="id_ID">');
+    expect(body).toContain('<meta property="og:locale" content="en_US">');
     expect(body).toContain('<meta name="twitter:card" content="summary_large_image">');
     expect(body).toContain(
       '<meta name="robots" content="index, follow, max-image-preview:large">'
@@ -575,7 +575,7 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
     const [videoGame] = videoGames;
     expect(videoGame.name).toBe('Kicau Mania');
     expect(videoGame.url).toBe('https://gimboot.com/game/local-kicau-mania/');
-    expect(videoGame.inLanguage).toBe('id');
+    expect(videoGame.inLanguage).toBe('en');
     expect(videoGame.applicationCategory).toBe('Game');
     expect(videoGame.operatingSystem).toBe('Any');
     expect(videoGame.gamePlatform).toBe('Web browser');
@@ -597,17 +597,17 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
     // Visible AEO copy: answer-first, original description, tips, FAQ.
     expect(body).toMatch(/<p class="game-seo__answer-first">/);
     expect(body).toMatch(/<p class="game-seo__overview">/);
-    expect(body).toContain('Tips Bermain Kicau Mania');
+    expect(body).toContain('Tips for Playing Kicau Mania');
     const faqCount = (body.match(/<dt>/g) || []).length;
     expect(faqCount).toBeGreaterThanOrEqual(3);
     expect(faqCount).toBeLessThanOrEqual(4);
 
     // Semantic breadcrumb HTML.
     expect(body).toMatch(
-      /<nav class="game-seo__breadcrumb"[\s\S]*?<ol>[\s\S]*?<li><a href="\/">Beranda<\/a><\/li>[\s\S]*?<li><a href="\/kategori\/arcade\/">Arcade<\/a><\/li>[\s\S]*?<li aria-current="page">Kicau Mania<\/li>/
+      /<nav class="game-seo__breadcrumb"[\s\S]*?<ol>[\s\S]*?<li><a href="\/">Home<\/a><\/li>[\s\S]*?<li><a href="\/kategori\/arcade\/">Arcade<\/a><\/li>[\s\S]*?<li aria-current="page">Kicau Mania<\/li>/
     );
 
-    // "Game Serupa": exactly 6 SSR links, all canonical, no self-link.
+    // "Related Games": exactly 6 SSR links, all canonical, no self-link.
     const related = body.match(
       /<div class="related-grid" id="related-grid">([\s\S]*?)<\/div>\s*<p class="status-subtitle" id="related-status"/
     );
@@ -640,7 +640,7 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).toContain('<title>Puzzle Adventure — Main Gratis di Gimboot</title>');
+    expect(body).toContain('<title>Puzzle Adventure — Play Free on Gimboot</title>');
     expect(body).toContain(
       '<link rel="canonical" href="https://gimboot.com/game/gm-100/">'
     );
@@ -662,7 +662,7 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
     }
   });
 
-  it('404s invalid game URLs with lang=id, no canonical, noindex, and hardened headers', async () => {
+  it('404s invalid game URLs with lang=en, no canonical, noindex, and hardened headers', async () => {
     for (const path of [
       '/game',
       '/game/',
@@ -680,7 +680,7 @@ describe('Game pages (/game/<slug>/) and legacy redirects/404s', () => {
       expect(res.status, path).toBe(expectedStatus);
       if (expectedStatus === 404) {
         expect(res.headers.get('x-robots-tag')).toContain('noindex');
-        expect(body).toMatch(/<html[^>]*lang="id"/i);
+        expect(body).toMatch(/<html[^>]*lang="en"/i);
         expect(body).not.toContain('rel="canonical"');
         const csp = expectHardenedHeaders(res);
         expectNonceSync(body, csp, { allowEmpty: true });

@@ -9,21 +9,21 @@ import {
 import { getFavorites, getRecentGames, toggleFavorite, isFavorite, saveRecent } from './state.js';
 
 const TABS = [
-  { id: 'all', label: 'Semua' },
-  { id: 'recent', label: 'Terakhir' },
-  { id: 'favorite', label: 'Favorit' },
-  { id: 'popular', label: 'Populer' },
-  { id: 'new', label: 'Baru' },
+  { id: 'all', label: 'All' },
+  { id: 'recent', label: 'Recent' },
+  { id: 'favorite', label: 'Favorites' },
+  { id: 'popular', label: 'Popular' },
+  { id: 'new', label: 'New' },
   { id: 'trending', label: 'Trending' },
-  { id: 'no-ads', label: 'Tanpa Iklan' },
+  { id: 'no-ads', label: 'No Ads' },
   { id: 'emulator', label: 'Emulator' },
-  { id: 'more', label: 'Lainnya' },
+  { id: 'more', label: 'More' },
 ];
 
 const state = {
   games: [],
-  categories: ['Semua'],
-  activeCategory: 'Semua',
+  categories: ['All'],
+  activeCategory: 'All',
   activeTab: 'all',
   query: '',
   filteredGames: [],
@@ -58,7 +58,7 @@ async function init() {
     if (games.length === 0) throw new Error('Catalog came back empty');
 
     state.games = games;
-    state.categories = ['Semua', ...uniqueCategories(games)];
+    state.categories = ['All', ...uniqueCategories(games)];
     writeSessionGames(CONFIG.SESSION_CACHE_KEY, games);
 
     renderTabs();
@@ -121,7 +121,7 @@ function createGenreMenu() {
   toggle.setAttribute('aria-haspopup', 'true');
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'genre-menu-panel');
-  toggle.textContent = 'Lainnya';
+  toggle.textContent = 'More';
 
   const panel = document.createElement('div');
   panel.id = 'genre-menu-panel';
@@ -132,20 +132,20 @@ function createGenreMenu() {
   const label = document.createElement('label');
   label.className = 'genre-menu__label';
   label.htmlFor = 'genre-search';
-  label.textContent = 'Cari genre';
+  label.textContent = 'Search genre';
 
   const search = document.createElement('input');
   search.id = 'genre-search';
   search.className = 'genre-menu__search';
   search.type = 'search';
-  search.placeholder = 'Cari genre...';
+  search.placeholder = 'Search genre...';
   search.autocomplete = 'off';
 
   const list = document.createElement('div');
   list.className = 'genre-menu__list';
   list.dataset.genreList = '';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Genre game');
+  list.setAttribute('aria-label', 'Game genres');
   renderGenreOptions(list);
 
   panel.append(label, search, list);
@@ -155,14 +155,14 @@ function createGenreMenu() {
 
 function renderGenreOptions(list, query = '') {
   const normalizedQuery = query.trim().toLowerCase();
-  const categories = ['Semua', ...state.categories.filter((category) => category !== 'Semua')]
+  const categories = ['All', ...state.categories.filter((category) => category !== 'All')]
     .filter((category, index, arr) => arr.indexOf(category) === index)
     .filter((category) => !normalizedQuery || category.toLowerCase().includes(normalizedQuery));
 
   if (categories.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'genre-menu__empty';
-    empty.textContent = 'Genre tidak ditemukan';
+    empty.textContent = 'No genres found';
     list.replaceChildren(empty);
     return;
   }
@@ -238,7 +238,7 @@ function getTabGames() {
       );
     default:
       return state.games.filter((g) => {
-        const matchesCategory = state.activeCategory === 'Semua' || g.category === state.activeCategory;
+        const matchesCategory = state.activeCategory === 'All' || g.category === state.activeCategory;
         const matchesQuery = !q || (g.title || '').toLowerCase().includes(q);
         return matchesCategory && matchesQuery;
       });
@@ -318,7 +318,7 @@ async function loadMoreGames() {
 
   state.loadingMore = true;
   els.loadMoreBtn.disabled = true;
-  els.loadMoreBtn.textContent = 'Memuat...';
+  els.loadMoreBtn.textContent = 'Loading...';
 
   const nextCount = Math.min(
     state.requestedCount + CONFIG.LOAD_MORE_COUNT,
@@ -337,7 +337,7 @@ async function loadMoreGames() {
     state.requestedCount = nextCount;
     state.hasMore = freshGames.length > 0 && nextCount < CONFIG.MAX_GAME_COUNT;
     state.games = [...state.games, ...freshGames];
-    state.categories = ['Semua', ...uniqueCategories(state.games)];
+    state.categories = ['All', ...uniqueCategories(state.games)];
     writeSessionGames(CONFIG.SESSION_CACHE_KEY, state.games);
 
     renderTabs();
@@ -347,11 +347,11 @@ async function loadMoreGames() {
     renderGrid(true);
   } catch (err) {
     console.error('Failed to load more games:', err);
-    flashToast('Gagal memuat game berikutnya. Silakan coba lagi.');
+    flashToast('Failed to load the next games. Please try again.');
   } finally {
     state.loadingMore = false;
     els.loadMoreBtn.disabled = false;
-    els.loadMoreBtn.textContent = 'Muat Lebih Banyak';
+    els.loadMoreBtn.textContent = 'Load More';
     els.loadMoreWrap.hidden = !canLoadMore();
   }
 }
@@ -362,18 +362,18 @@ function renderEmptyState() {
   els.status.replaceChildren();
 
   if (state.query.trim()) {
-    appendStatusParagraph('status-title', `Tidak ada game yang cocok dengan "${state.query}"`);
-    appendStatusParagraph('status-subtitle', 'Coba kata kunci lain atau pilih kategori berbeda.');
+    appendStatusParagraph('status-title', `No games match "${state.query}"`);
+    appendStatusParagraph('status-subtitle', 'Try another keyword or pick a different category.');
     appendSearchOnlineButton();
   } else if (state.activeTab === 'favorite') {
-    appendStatusParagraph('status-title', 'Belum ada game favorit');
-    appendStatusParagraph('status-subtitle', 'Tekan ikon hati pada game untuk menyimpannya di sini.');
+    appendStatusParagraph('status-title', 'No favorite games yet');
+    appendStatusParagraph('status-subtitle', 'Press the heart icon on a game to save it here.');
   } else if (state.activeTab === 'recent') {
-    appendStatusParagraph('status-title', 'Belum ada game yang baru dimainkan');
-    appendStatusParagraph('status-subtitle', 'Mainkan game dan riwayatnya akan muncul di sini.');
+    appendStatusParagraph('status-title', 'No recently played games');
+    appendStatusParagraph('status-subtitle', 'Play a game and its history will appear here.');
   } else {
-    appendStatusParagraph('status-title', 'Game tidak ditemukan');
-    appendStatusParagraph('status-subtitle', 'Coba filter lain.');
+    appendStatusParagraph('status-title', 'No games found');
+    appendStatusParagraph('status-subtitle', 'Try another filter.');
   }
 }
 
@@ -389,7 +389,7 @@ function appendSearchOnlineButton() {
   button.type = 'button';
   button.className = 'btn btn--primary';
   button.id = 'search-online-btn';
-  button.textContent = 'Tidak ditemukan. Cari online?';
+  button.textContent = 'Not found. Search online?';
   button.addEventListener('click', searchOnline);
   els.status.appendChild(button);
 }
@@ -400,13 +400,13 @@ function createCardElement(game) {
   // never internal link targets: Google would otherwise crawl duplicate
   // spellings and report "Duplicate without user-selected canonical".
   const playUrl = buildPlayUrl(game);
-  const sourceLabel = game.source === 'No Ads' ? 'Tanpa Iklan' : game.source;
+  const sourceLabel = game.source === 'No Ads' ? 'No Ads' : game.source;
   const sourceBadge = sourceLabel
     ? createTextElement('span', 'game-card__source', sourceLabel)
     : null;
   const fav = isFavorite(game.id);
   const favClass = fav ? 'game-card__fav--active' : '';
-  const favLabel = fav ? 'Hapus dari favorit' : 'Tambahkan ke favorit';
+  const favLabel = fav ? 'Remove from favorites' : 'Add to favorites';
   const favIcon = fav ? '\u2764' : '\u2661';
 
   const card = document.createElement('div');
@@ -422,12 +422,12 @@ function createCardElement(game) {
   const image = document.createElement('img');
   image.className = 'game-card__thumb';
   image.src = safeImageUrl(game.thumb, CONFIG.ALLOWED_IMAGE_HOSTS);
-  image.alt = `Main Game ${String(game.title ?? '')} Gratis Tanpa Install`;
+  image.alt = `Play ${String(game.title ?? '')} Free Online Without Install`;
   image.loading = 'lazy';
   image.decoding = 'async';
   image.width = 512;
   image.height = 384;
-  thumbWrap.append(image, createTextElement('span', 'game-card__play', '\u25b6 Main'));
+  thumbWrap.append(image, createTextElement('span', 'game-card__play', '\u25b6 Play'));
   if (sourceBadge) thumbWrap.appendChild(sourceBadge);
 
   const body = document.createElement('div');
@@ -451,8 +451,8 @@ function createCardElement(game) {
   shareButton.type = 'button';
   shareButton.className = 'game-card__share';
   shareButton.dataset.shareId = String(game.id ?? '');
-  shareButton.setAttribute('aria-label', 'Bagikan game');
-  shareButton.title = 'Bagikan';
+  shareButton.setAttribute('aria-label', 'Share game');
+  shareButton.title = 'Share';
   shareButton.textContent = '\u{1f517}';
   actions.append(favoriteButton, shareButton);
 
@@ -483,12 +483,12 @@ function renderError() {
   els.grid.replaceChildren();
   els.status.hidden = false;
   els.status.replaceChildren();
-  appendStatusParagraph('status-title', 'Gagal memuat katalog game');
-  appendStatusParagraph('status-subtitle', 'Periksa koneksi Anda lalu coba lagi.');
+  appendStatusParagraph('status-title', 'Failed to load the game catalog');
+  appendStatusParagraph('status-subtitle', 'Check your connection and try again.');
   const retryButton = document.createElement('button');
   retryButton.type = 'button';
   retryButton.className = 'btn btn--primary';
-  retryButton.textContent = 'Coba Lagi';
+  retryButton.textContent = 'Try Again';
   retryButton.addEventListener('click', () => {
     renderSkeleton(12);
     init();
@@ -507,7 +507,7 @@ async function searchOnline() {
   state.onlineSearching = true;
   els.status.hidden = false;
   els.status.replaceChildren();
-  appendStatusParagraph('status-subtitle', `Mencari "${q}" secara online...`);
+  appendStatusParagraph('status-subtitle', `Searching "${q}" online...`);
 
   try {
     const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
@@ -516,8 +516,8 @@ async function searchOnline() {
 
     if (!Array.isArray(results) || results.length === 0) {
       els.status.replaceChildren();
-      appendStatusParagraph('status-title', 'Tidak ada hasil di pencarian online');
-      appendStatusParagraph('status-subtitle', 'Coba kata kunci lain.');
+      appendStatusParagraph('status-title', 'No results from the online search');
+      appendStatusParagraph('status-subtitle', 'Try another keyword.');
       return;
     }
 
@@ -534,8 +534,8 @@ async function searchOnline() {
   } catch (err) {
     console.error('Online search failed:', err);
     els.status.replaceChildren();
-    appendStatusParagraph('status-title', 'Pencarian online gagal');
-    appendStatusParagraph('status-subtitle', 'Periksa koneksi Anda lalu coba lagi.');
+    appendStatusParagraph('status-title', 'Online search failed');
+    appendStatusParagraph('status-subtitle', 'Check your connection and try again.');
   } finally {
     state.onlineSearching = false;
   }
@@ -548,7 +548,7 @@ async function searchOnline() {
 async function shareGame(gameId) {
   const game = findGameById(gameId);
   if (!game) {
-    flashToast('Tautan game tidak tersedia. Muat ulang katalog.');
+    flashToast('Game link unavailable. Reload the catalog.');
     return;
   }
 
@@ -556,10 +556,10 @@ async function shareGame(gameId) {
 
   try {
     await navigator.clipboard.writeText(shareUrl);
-    flashToast('Tautan disalin! Bagikan ke temanmu.');
+    flashToast('Link copied! Share it with your friends.');
   } catch (err) {
     console.error('Failed to copy link: ', err);
-    flashToast('Gagal menyalin tautan. Salin dari kolom alamat.');
+    flashToast('Failed to copy the link. Copy it from the address bar.');
   }
 }
 
@@ -607,7 +607,7 @@ function bindEvents() {
       return;
     }
     state.activeTab = btn.dataset.tab;
-    if (state.activeTab === 'all') state.activeCategory = 'Semua';
+    if (state.activeTab === 'all') state.activeCategory = 'All';
     closeGenreMenu();
     renderTabs();
     applyTab();
@@ -646,8 +646,8 @@ function bindEvents() {
         const added = toggleFavorite(game);
         favBtn.classList.toggle('game-card__fav--active', added);
         favBtn.textContent = added ? '\u2764' : '\u2661';
-        favBtn.setAttribute('aria-label', added ? 'Hapus dari favorit' : 'Tambahkan ke favorit');
-        favBtn.title = added ? 'Hapus dari favorit' : 'Tambahkan ke favorit';
+        favBtn.setAttribute('aria-label', added ? 'Remove from favorites' : 'Add to favorites');
+        favBtn.title = added ? 'Remove from favorites' : 'Add to favorites';
         if (state.activeTab === 'favorite' && !added) {
           applyTab(); // re-render to remove the card
         }

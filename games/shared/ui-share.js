@@ -35,32 +35,32 @@
   ------------------------------------------------------------------ */
   var COPY = {
     'kejar-koruptor':
-      '\u{1F6A8} Gila, aku baru aja nangkep koruptor dengan skor {SKOR} di Gimboot! ' +
-      'Yakin kamu bisa lebih lincah ngehindarin polisi & nyita asetnya? ' +
-      'Buktikan nyalimu, mari bersihkan Indonesia! \u{1F44A}\u{1F1EE}\u{1F1E9} Main sekarang: ',
+      '\u{1F6A8} Whoa, I just chased down a corruptor with a score of {SKOR} on Gimboot! ' +
+      'Think you can dodge the police faster and grab the cash? ' +
+      'Prove your nerve and help clean up Indonesia! \u{1F44A}\u{1F1EE}\u{1F1E9} Play now: ',
     'mobil-mbg':
-      '\u{1F697}\u{1F4A8} Ngebut anter Omprengan Gizi MBG! Skorku tembus {SKOR}. ' +
-      'Jangan sampai telat, tunjukkan skill nyetir retro kamu, coba kalahkan rekorku! ' +
+      '\u{1F697}\u{1F4A8} Speeding to deliver MBG meal boxes! I hit a score of {SKOR}. ' +
+      'Don\'t be late — show off your retro driving skills and try to beat my record! ' +
       '\u{1F371} #MobilMBG #Gimboot \u2192 ',
     'ayo-kopdes':
-      '\u{1F6D2}\u{1F4A8} Keranjang belanjaku penuh! Rekor belanjaku: {SKOR} di Ayo ke Kopdes. ' +
-      'Siapa bilang belanja di minimarket nggak butuh skill? Coba kalahin rekorku! ' +
+      '\u{1F6D2}\u{1F4A8} My shopping basket is full! My shopping record: {SKOR} in Ayo ke Kopdes. ' +
+      'Who says a trip to the minimarket takes no skill? Try to beat my record! ' +
       '#AyoKopdes \u2192 ',
     'kicau-mania':
-      '\u{1F426}\u{1F525} Gacor pol! Burungku cetak skor {SKOR} di Kicau Mania. ' +
-      'Yakin para master kicau bisa ngalahin rekorku? Buktikan di sini! ' +
+      '\u{1F426}\u{1F525} Singing loud and proud! My bird scored {SKOR} in Kicau Mania. ' +
+      'Think you can outfly the songbird masters? Prove it here! ' +
       '#KicauMania \u2192 ',
     'solitaire':
-      '\u{1F492}\u{1F389} Baru saja menyelesaikan Solitaire Klondike dengan skor {SKOR}! ' +
-      'Udah siap bersaing untuk merebut rekor tertinggi? Buktikan di sini! ' +
+      '\u{1F492}\u{1F389} Just finished a Klondike Solitaire game with a score of {SKOR}! ' +
+      'Ready to compete for the top record? Prove it here! ' +
       '#Solitaire #Gimboot \u2192 ',
     'moba':
-      '\u2694\uFE0F Baru saja menaklukkan medan Moba DOTA dengan skor {SKOR}! ' +
-      'Pilih hero, kuasai arena, dan buktikan kamu yang terkuat. ' +
+      '\u2694\uFE0F Just conquered the Moba DOTA battlefield with a score of {SKOR}! ' +
+      'Pick a hero, master the arena, and prove you are the strongest. ' +
       '#MobaDOTA #Gimboot \u2192 ',
     'pawzle-maze':
-      '\u{1F431}\u{1F389} Aku memecahkan rekor Pawzle Maze dengan waktu {SKOR}! ' +
-      'Bantu Miko menemukan ikan lebih cepat dan pecahkan rekor waktuku. ' +
+      '\u{1F431}\u{1F389} I set a new Pawzle Maze record with a time of {SKOR}! ' +
+      'Help Miko find the fish faster and break my time record. ' +
       '#PawzleMaze #Gimboot \u2192 ',
   };
 
@@ -141,7 +141,7 @@
     overlay.className = 'viral-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Rekor baru');
+    overlay.setAttribute('aria-label', 'New record');
 
     var modal = document.createElement('div');
     modal.className = 'viral-modal';
@@ -153,7 +153,7 @@
 
     var heading = document.createElement('p');
     heading.className = 'viral-heading';
-    heading.textContent = '\u{1F389} SELAMAT! Rekor Baru! \u{1F389}';
+    heading.textContent = '\u{1F389} CONGRATS! New Record! \u{1F389}';
     modal.appendChild(heading);
 
     var scoreEl = document.createElement('div');
@@ -169,14 +169,14 @@
     shareBtn.className = 'viral-btn viral-btn-share';
     shareBtn.id = 'viral-share-btn';
     shareBtn.type = 'button';
-    shareBtn.textContent = '\u{1F4E4} Bagikan Rekormu!';
+    shareBtn.textContent = '\u{1F4E4} Share Your Record!';
     btns.appendChild(shareBtn);
 
     var closeBtn = document.createElement('button');
     closeBtn.className = 'viral-btn viral-btn-close';
     closeBtn.id = 'viral-close-btn';
     closeBtn.type = 'button';
-    closeBtn.textContent = '\u{1F519} Tutup / Main Lagi';
+    closeBtn.textContent = '\u{1F519} Close / Play Again';
     btns.appendChild(closeBtn);
 
     modal.appendChild(btns);
@@ -324,7 +324,7 @@
   function showCopied (btn) {
     if (!btn) return;
     var orig = btn.textContent;
-    btn.textContent = '\u2705 Teks Disalin!';
+    btn.textContent = '\u2705 Text Copied!';
     btn.style.pointerEvents = 'none';
     setTimeout(function () {
       btn.textContent = orig;
@@ -356,7 +356,7 @@
     /* reset share button */
     var shareBtn = document.getElementById('viral-share-btn');
     if (shareBtn) {
-      shareBtn.textContent = '\u{1F4E4} Bagikan Rekormu!';
+      shareBtn.textContent = '\u{1F4E4} Share Your Record!';
       shareBtn.onclick = onShareClick;
       shareBtn.style.pointerEvents = '';
     }

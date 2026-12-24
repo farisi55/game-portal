@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,8 +12,8 @@
   server-rendered canonical; there is intentionally no canonical tag here.
 -->
 <meta name="robots" content="noindex, follow">
-<title>Memuat… — Gimboot</title>
-<meta name="description" content="Main game gratis langsung di browser — tanpa download, tanpa daftar akun.">
+<title>Loading… — Gimboot</title>
+<meta name="description" content="Play free games right in your browser — no download, no account signup.">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -35,27 +35,27 @@
       <img src="/icon-192.png" alt="" class="brand-icon" width="64" height="64">
       <span class="brand-text">
         <span class="wordmark">GIMBOOT</span>
-        <span class="tagline">Tanpa Install, Langsung Main, Seru!</span>
+        <span class="tagline">No Install, Play Instantly, Fun!</span>
       </span>
     </a>
-    <a href="/" class="btn btn--ghost ml-auto">&larr; Kembali ke Katalog</a>
+    <a href="/" class="btn btn--ghost ml-auto">&larr; Back to Catalog</a>
   </div>
 </header>
 
 <main>
   <div class="player-bar">
     <div class="player-heading">
-      <h1 id="game-title">Memuat…</h1>
+      <h1 id="game-title">Loading…</h1>
       <span class="game-card__tag" id="game-category"></span>
     </div>
     <div class="player-actions">
-      <span id="high-score" class="high-score-pill">Skor Tertinggi: 0</span>
-      <button type="button" class="btn btn--ghost player-favorite" id="favorite-btn" aria-pressed="false" aria-label="Tambahkan ke favorit" title="Tambahkan ke favorit">
+      <span id="high-score" class="high-score-pill">High Score: 0</span>
+      <button type="button" class="btn btn--ghost player-favorite" id="favorite-btn" aria-pressed="false" aria-label="Add to favorites" title="Add to favorites">
         <span class="player-favorite__icon" aria-hidden="true">&#9825;</span>
-        <span id="favorite-label">Favorit</span>
+        <span id="favorite-label">Favorite</span>
       </button>
-      <button type="button" class="btn btn--ghost" id="fullscreen-btn">&#10530; Layar Penuh</button>
-      <button type="button" class="btn btn--primary" id="share-btn">Bagikan</button>
+      <button type="button" class="btn btn--ghost" id="fullscreen-btn">&#10530; Fullscreen</button>
+      <button type="button" class="btn btn--primary" id="share-btn">Share</button>
       <span class="share-feedback" id="share-feedback" hidden></span>
     </div>
   </div>
@@ -65,9 +65,9 @@
       <div class="frame-wrap" id="frame-wrap">
         <div class="frame-placeholder" id="frame-placeholder">
           <button type="button" class="btn btn--primary btn--play" id="play-btn">
-            &#9654; Main Sekarang
+            &#9654; Play Now
           </button>
-          <p class="frame-placeholder__hint">Klik untuk memuat game langsung di browser Anda</p>
+          <p class="frame-placeholder__hint">Click to load the game right in your browser</p>
         </div>
         <iframe
           id="game-frame"
@@ -84,7 +84,7 @@
   <div class="status-block" id="player-status" hidden></div>
 
   <!--
-    Visible game copy (Tentang / Cara Bermain / Tips / FAQ / Game Serupa) is
+    Visible game copy (About / How to Play / Tips / FAQ / Similar Games) is
     injected server-side by functions/game.js into #game-seo-content. Keeping
     a second static copy here would duplicate the same H2s and keyword-stuff
     the page.
@@ -93,7 +93,7 @@
 </main>
 
 <footer class="site-footer">
-  <p>Gimboot — main game online gratis tanpa install. &copy; 2026 Powered by <a href="https://hazanacorp.farisi55.workers.dev/" target="_blank" rel="noopener">Hazana Corp</a>.</p>
+  <p>Gimboot — play free online games with no install. &copy; 2026 Powered by <a href="https://hazanacorp.farisi55.workers.dev/" target="_blank" rel="noopener">Hazana Corp</a>.</p>
 </footer>
 
 <script type="module" src="/js/player.js"></script>

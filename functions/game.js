@@ -54,128 +54,128 @@ const CATEGORY_PROFILES = [
   {
     match: /(racing|driving|balap|mobil|truck|motor|speed)/i,
     focus:
-      'Fokus permainannya ada pada kecepatan, pengambilan tikungan, dan pengelolaan waktu saat melewati lintasan.',
+      'The focus is on speed, clean cornering, and timing as you make your way around the track.',
     controls:
-      'gunakan tombol panah atau WASD untuk mengemudi, mengerem, dan menikung',
+      'use the arrow keys or WASD to steer, brake, and turn',
     tip:
-      'Mulai dengan kecepatan yang nyaman, hafalkan tikungan, lalu tingkatkan kecepatan setelah menguasai lintasan.',
+      'Start at a comfortable speed, memorize the corners, then increase your speed once you know the track.',
     features: [
-      'Lintasan balap dengan tantangan kecepatan dan rintangan.',
-      'Kontrol kendaraan yang responsif di keyboard maupun layar sentuh.',
-      'Pilihan kendaraan atau lintasan yang menambah variasi permainan.',
+      'Racing tracks with speed challenges and obstacles.',
+      'Responsive vehicle controls on keyboard and touch screen.',
+      'Vehicle or track choices that add variety to the gameplay.',
     ],
   },
   {
     match: /(puzzle|teka|maze|labirin|logic|logika)/i,
     focus:
-      'Inti permainannya adalah mengamati pola, menguji logika, dan menemukan langkah yang tepat untuk menyelesaikan setiap teka-teki.',
+      'The core of the game is spotting patterns, testing your logic, and finding the right moves to solve each puzzle.',
     controls:
-      'klik atau ketuk objek untuk memindahkan, mencocokkan, atau memecahkan teka-teki',
+      'click or tap objects to move, match, or solve the puzzle',
     tip:
-      'Amati susunan papan sebelum bergerak, cari langkah yang membuka ruang baru, dan ulangi level untuk memperbaiki waktu atau jumlah langkah.',
+      'Study the board before moving, look for moves that open up new space, and replay levels to improve your time or move count.',
     features: [
-      'Teka-teki logika dengan tingkat kesulitan yang bertambah.',
-      'Papan dan tujuan yang mudah dipahami tanpa tutorial panjang.',
-      'Cocok untuk sesi singkat maupun permainan santai yang lebih lama.',
+      'Logic puzzles with gradually increasing difficulty.',
+      'Boards and goals that are easy to understand without a long tutorial.',
+      'Great for both short sessions and longer relaxed play.',
     ],
   },
   {
     match: /(card|cards|kartu|solitaire|poker|klondike)/i,
     focus:
-      'Permainan menuntut strategi menyusun kartu, membaca peluang, dan mengambil keputusan yang tepat di setiap giliran.',
+      'The game demands card-arranging strategy, reading the odds, and making the right decision on every turn.',
     controls:
-      'klik atau seret kartu untuk memilih, memindahkan, atau menumpuknya sesuai aturan permainan',
+      'click or drag cards to select, move, or stack them according to the rules',
     tip:
-      'Utamakan membuka kartu tertutup, jaga pilihan langkah tetap terbuka, dan hindari memindahkan kartu tanpa tujuan yang jelas.',
+      'Prioritize revealing face-down cards, keep backup moves open, and avoid moving cards without a clear purpose.',
     features: [
-      'Aturan kartu klasik yang langsung bisa dimainkan di browser.',
-      'Keputusan strategi di setiap giliran tanpa batas waktu yang ketat.',
-      'Tampilan kartu yang jelas di desktop maupun ponsel.',
+      'Classic card rules you can play right away in the browser.',
+      'Strategic decisions every turn with no strict time limit.',
+      'Clear card layout on both desktop and mobile.',
     ],
   },
   {
     match: /(moba|dota|league|hero|arena)/i,
     focus:
-      'Permainan berpusat pada pemilihan hero, penguasaan medan, dan kombinasi kemampuan untuk memenangkan pertarungan.',
+      'The game centers on choosing a hero, controlling the battlefield, and combining abilities to win fights.',
     controls:
-      'gunakan WASD untuk bergerak, mouse untuk menargetkan, dan tombol kemampuan untuk menyerang',
+      'use WASD to move, the mouse to target, and ability buttons to attack',
     tip:
-      'Kenali kemampuan hero terlebih dahulu, jaga posisi tetap aman, dan manfaatkan medan sebelum memulai pertarungan besar.',
+      'Learn your hero’s abilities first, keep your position safe, and use the terrain before starting a big fight.',
     features: [
-      'Pilihan hero dengan gaya permainan yang berbeda.',
-      'Peta pertempuran yang menuntut positioning dan koordinasi.',
-      'Kontrol keyboard dan mouse yang responsif untuk pertarungan cepat.',
+      'Hero choices with different playstyles.',
+      'Battle maps that demand positioning and coordination.',
+      'Responsive keyboard and mouse controls for fast fights.',
     ],
   },
   {
     match: /(action|shooter|fighting|platform|adventure|petualangan)/i,
     focus:
-      'Permainan menekankan refleks cepat, positioning yang tepat, dan pengambilan keputusan saat menghadapi rintangan atau lawan.',
+      'The game emphasizes quick reflexes, precise positioning, and fast decisions when facing obstacles or opponents.',
     controls:
-      'gunakan tombol arah atau WASD untuk bergerak, lalu mouse atau tombol aksi untuk menyerang dan menghindar',
+      'use the arrow keys or WASD to move, then the mouse or action buttons to attack and dodge',
     tip:
-      'Perhatikan pola gerakan lawan, jangan terburu-buru menyerang, dan manfaatkan jeda antar-rontangan untuk mengatur posisi.',
+      'Watch your opponent’s movement patterns, do not rush in to attack, and use the gaps between obstacles to reposition.',
     features: [
-      'Aksi cepat dengan rintangan dan lawan yang terus bergerak.',
-      'Kontrol gerak dan serangan yang mudah dipelajari.',
-      'Tantangan bertahap yang mendorong pemain memperbaiki refleks.',
+      'Fast action with moving obstacles and opponents.',
+      'Movement and attack controls that are easy to learn.',
+      'Gradual challenges that push players to sharpen their reflexes.',
     ],
   },
   {
     match: /(sport|soccer|football|basket|tennis|golf|olahraga)/i,
     focus:
-      'Permainan menuntut timing, koordinasi tangan-mata, dan pengambilan keputusan cepat untuk mencetak skor.',
+      'The game demands timing, hand-eye coordination, and quick decisions to score points.',
     controls:
-      'gunakan tombol arah atau WASD untuk bergerak dan tombol aksi untuk menendang, melempar, atau memukul',
+      'use the arrow keys or WASD to move and the action button to kick, throw, or hit',
     tip:
-      'Latih timing dasar terlebih dahulu, perhatikan posisi lawan, dan manfaatkan momen ketika ruang terbuka.',
+      'Practice the basic timing first, watch your opponent’s position, and make the most of open space.',
     features: [
-      'Pertandingan olahraga ringkas dengan aturan yang mudah dipahami.',
-      'Kontrol timing untuk menembak, mengoper, atau bertahan.',
-      'Cocok untuk permainan cepat antar-ronde.',
+      'Compact sports matches with easy-to-understand rules.',
+      'Timed controls for shooting, passing, or defending.',
+      'Great for quick games between rounds.',
     ],
   },
   {
     match: /(strategy|strategi|tower|defense|puzzle.*war|simulation|simulasi|hypercasual|idle|management)/i,
     focus:
-      'Permainan menuntut perencanaan, pengelolaan sumber daya, dan keputusan bertahap untuk mencapai hasil terbaik.',
+      'The game demands planning, resource management, and step-by-step decisions to get the best result.',
     controls:
-      'klik atau ketuk menu, bangunan, atau karakter untuk mengatur strategi dan mengeluarkan sumber daya',
+      'click or tap menus, buildings, or characters to plan your strategy and spend resources',
     tip:
-      'Pahami tujuan utama lebih dulu, bangun fondasi yang stabil, lalu tingkatkan kemampuan secara bertahap sesuai kebutuhan.',
+      'Understand the main goal first, build a stable foundation, then upgrade abilities step by step as needed.',
     features: [
-      'Sistem keputusan bertahap dengan sumber daya yang terbatas.',
-      'Pilihan strategi yang memengaruhi hasil akhir permainan.',
-      'Alur permainan yang cocok untuk sesi singkat maupun panjang.',
+      'Step-by-step decision systems with limited resources.',
+      'Strategy choices that affect the final outcome.',
+      'A pace that suits both short and long sessions.',
     ],
   },
   {
     match: /(arcade|casual|hyper|clicker|runner|endless)/i,
     focus:
-      'Permainan dibuat untuk sesi cepat: kuasai ritme, hindari kesalahan, dan kejar skor setinggi mungkin.',
+      'The game is made for quick sessions: master the rhythm, avoid mistakes, and chase the highest score possible.',
     controls:
-      'gunakan tombol arah, WASD, mouse, atau layar sentuh sesuai kontrol yang tampil di dalam game',
+      'use the arrow keys, WASD, mouse, or touch screen according to the controls shown inside the game',
     tip:
-      'Mulai dengan ritme yang stabil, hindari gerakan berlebihan, dan tingkatkan kecepatan setelah pola permainan terasa nyaman.',
+      'Start with a steady rhythm, avoid excessive movement, and increase your speed once the pattern feels comfortable.',
     features: [
-      'Permainan arcade cepat dengan skor yang bisa diulang.',
-      'Kontrol sederhana yang langsung terasa saat dimainkan.',
-      'Tantangan singkat untuk mengisi waktu luang.',
+      'Fast arcade play with scores you can keep beating.',
+      'Simple controls that feel natural right away.',
+      'Short challenges to fill spare time.',
     ],
   },
 ];
 
 const DEFAULT_CATEGORY_PROFILE = {
   focus:
-    'Gameplay-nya dirancang untuk sesi singkat: pahami tujuan, ambil keputusan cepat, lalu kejar hasil terbaik.',
+    'The gameplay is designed for short sessions: understand the goal, make quick decisions, then chase your best result.',
   controls:
-    'gunakan tombol panah, WASD, mouse, atau layar sentuh sesuai kontrol yang tampil di dalam game',
+    'use the arrow keys, WASD, mouse, or touch screen according to the controls shown inside the game',
   tip:
-    'Baca petunjuk singkat di awal permainan, mulai dari tujuan utama, dan ulangi permainan untuk memperbaiki hasil.',
+    'Read the short instructions at the start, focus on the main goal, and replay to improve your result.',
   features: [
-    'Permainan browser yang langsung dimuat tanpa instal.',
-    'Kontrol sederhana yang mudah dipelajari.',
-    'Cocok untuk sesi singkat maupun permainan santai.',
+    'Browser game that loads instantly with no install.',
+    'Simple controls that are easy to learn.',
+    'Great for short sessions and casual play.',
   ],
 };
 
@@ -423,7 +423,7 @@ export function renderGamePage(assetResponse, game, options = {}) {
   });
 
   return new HTMLRewriter()
-    .on('html', new SetAttribute('lang', 'id'))
+    .on('html', new SetAttribute('lang', 'en'))
     .on('link[rel="canonical"]', new RemoveElement())
     .on('meta[name="description"]', new RemoveElement())
     .on('meta[name="robots"]', new RemoveElement())
@@ -435,13 +435,13 @@ export function renderGamePage(assetResponse, game, options = {}) {
     .on('head', new AppendHtml(headExtra))
     .on('#game-title', new SetTextContent(game.title))
     .on('#game-category', new SetTextContent(game.category || 'Game'))
-    .on('#game-frame', new SetAttribute('title', `${game.title} — main gratis di ${siteName}`))
+    .on('#game-frame', new SetAttribute('title', `${game.title} — play free on ${siteName}`))
     .on('main', new AppendHtml(bodyHtml))
     .transform(assetResponse);
 }
 
 function buildGameSeo(game, { siteName, canonicalUrl, origin }) {
-  const title = `${game.title} — Main Gratis di ${siteName}`;
+  const title = `${game.title} — Play Free on ${siteName}`;
   const category = String(game.category || 'Game').trim() || 'Game';
   const profile = resolveCategoryProfile(category);
   const content = getGameSeoContent(game);
@@ -460,7 +460,7 @@ function buildGameSeo(game, { siteName, canonicalUrl, origin }) {
   // Fallback copy is intentionally short and anchored on the feed's own
   // description; it is not repeated boilerplate across thousands of pages.
   const fallbackOverview = truncateWords(
-    `${baseDescription} ${game.title} bisa dimainkan gratis di browser pada kategori ${category} di ${siteName}. ${profile.focus}`,
+    `${baseDescription} ${game.title} can be played free in your browser in the ${category} category on ${siteName}. ${profile.focus}`,
     OVERVIEW_WORD_MAX
   );
   const overview = answerFirst || fallbackOverview;
@@ -471,7 +471,7 @@ function buildGameSeo(game, { siteName, canonicalUrl, origin }) {
   const primaryParagraph = answerFirst || fallbackOverview;
   const description = truncateText(primaryParagraph, META_DESCRIPTION_MAX);
   const howToPlay = content.controls
-    ? `Buka halaman ${game.title} di ${siteName} dan tekan tombol Main Sekarang. ${content.controls} ${profile.tip}`
+    ? `Open the ${game.title} page on ${siteName} and press the Play Now button. ${content.controls} ${profile.tip}`
     : buildHowToPlay(game, category, siteName, profile);
   const categoryNote = buildCategoryNote(
     game,
@@ -546,7 +546,7 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
     applicationCategory: 'Game',
     operatingSystem: 'Any',
     gamePlatform: 'Web browser',
-    inLanguage: 'id',
+    inLanguage: 'en',
     datePublished: seo.datePublished,
     isAccessibleForFree: true,
     publisher: {
@@ -568,7 +568,7 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
       {
         '@type': 'ListItem',
         position: 1,
-        name: 'Beranda',
+        name: 'Home',
         item: `${origin}/`,
       },
       {
@@ -592,7 +592,7 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
     '<meta name="robots" content="index, follow, max-image-preview:large">',
     '<meta property="og:type" content="website">',
     `<meta property="og:site_name" content="${escapeHtmlAttr(siteName)}">`,
-    '<meta property="og:locale" content="id_ID">',
+    '<meta property="og:locale" content="en_US">',
     `<meta property="og:title" content="${escapeHtmlAttr(seo.title)}">`,
     `<meta property="og:description" content="${escapeHtmlAttr(seo.description)}">`,
     `<meta property="og:image" content="${escapeHtmlAttr(seo.imageUrl)}">`,
@@ -627,10 +627,10 @@ function buildBodySection(game, seo, { siteName, relatedGames, origin }) {
   );
   const featureItems = [
     ...(seo.features || []),
-    `Main ${game.title} gratis di browser — tanpa download, tanpa instal.`,
-    'Bisa dimainkan di ponsel, tablet, dan desktop modern.',
-    'Tanpa registrasi atau akun.',
-    'Mode layar penuh untuk pengalaman bermain yang lebih imersif.',
+    `Play ${game.title} free in your browser — no download, no install.`,
+    'Playable on modern phones, tablets, and desktops.',
+    'No registration or account needed.',
+    'Full-screen mode for a more immersive experience.',
   ]
     .map((feature) => `<li>${escapeHtml(feature)}</li>`)
     .join('\n    ');
@@ -649,14 +649,14 @@ function buildBodySection(game, seo, { siteName, relatedGames, origin }) {
       ? ''
       : `<p class="game-seo__how-to-play">${escapeHtml(seo.howToPlay)}</p>`;
   const tipsHtml = (seo.tips || []).length
-    ? `<h2>Tips Bermain ${title}</h2>
+    ? `<h2>Tips for Playing ${title}</h2>
   <ul class="game-tips">
     ${seo.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('\n    ')}
   </ul>`
     : '';
   const faqHtml = (seo.faq || []).length
     ? `<section class="game-faq" aria-labelledby="game-faq-title">
-  <h2 id="game-faq-title">Pertanyaan Umum tentang ${title}</h2>
+  <h2 id="game-faq-title">FAQ about ${title}</h2>
   <dl class="faq-list">
     ${seo.faq
       .map(
@@ -672,18 +672,18 @@ function buildBodySection(game, seo, { siteName, relatedGames, origin }) {
 <section class="game-info game-seo" id="game-seo-content" aria-labelledby="game-seo-title">
   <nav class="game-seo__breadcrumb" aria-label="Breadcrumb">
     <ol>
-      <li><a href="/">Beranda</a></li>
+      <li><a href="/">Home</a></li>
       <li><a href="${escapeHtmlAttr(categoryUrl)}">${category}</a></li>
       <li aria-current="page">${title}</li>
     </ol>
   </nav>
 
-  <h2 id="game-seo-title">Tentang ${title}</h2>
-  <p class="game-seo__category"><strong>Kategori:</strong> <a href="${escapeHtmlAttr(categoryUrl)}">${category}</a></p>
+  <h2 id="game-seo-title">About ${title}</h2>
+  <p class="game-seo__category"><strong>Category:</strong> <a href="${escapeHtmlAttr(categoryUrl)}">${category}</a></p>
   ${answerParagraph}
   ${descriptionParagraph}
 
-  <h2>Cara Bermain ${title}</h2>
+  <h2>How to Play ${title}</h2>
   ${controlsParagraph}
   ${howToParagraph}
 
@@ -691,7 +691,7 @@ function buildBodySection(game, seo, { siteName, relatedGames, origin }) {
 
   <p class="game-seo__category-note">${escapeHtml(seo.categoryNote)}</p>
 
-  <h2>Fitur ${title}</h2>
+  <h2>Features of ${title}</h2>
   <ul class="game-features">
     ${featureItems}
   </ul>
@@ -700,7 +700,7 @@ function buildBodySection(game, seo, { siteName, relatedGames, origin }) {
 
   ${relatedHtml}
 
-  <p>Cari game ${category} lainnya di <a href="${escapeHtmlAttr(categoryUrl)}">kategori ${category}</a> atau <a href="/">katalog game gratis ${escapeHtml(siteName)}</a>.</p>
+  <p>Find more ${category} games in the <a href="${escapeHtmlAttr(categoryUrl)}">${category} category</a> or the <a href="/">free game catalog on ${escapeHtml(siteName)}</a>.</p>
 </section>`;
 }
 
@@ -720,8 +720,8 @@ function buildRelatedGamesHtml(relatedGames, siteName, currentId = '', origin = 
       const imageUrl = safeImageUrl(related.thumb, origin);
       return `<a class="game-card game-card--compact" href="${escapeHtmlAttr(href)}">
     <div class="game-card__thumb-wrap">
-      <img class="game-card__thumb" src="${escapeHtmlAttr(imageUrl)}" alt="Main Game ${escapeHtmlAttr(related.title)} Gratis Tanpa Install" width="512" height="384" loading="lazy" decoding="async">
-      <span class="game-card__play">\u25b6 Main</span>
+      <img class="game-card__thumb" src="${escapeHtmlAttr(imageUrl)}" alt="Play ${escapeHtmlAttr(related.title)} Free Online Without Install" width="512" height="384" loading="lazy" decoding="async">
+      <span class="game-card__play">\u25b6 Play</span>
     </div>
     <div class="game-card__body">
       <p class="game-card__title">${escapeHtml(related.title)}</p>
@@ -732,14 +732,14 @@ function buildRelatedGamesHtml(relatedGames, siteName, currentId = '', origin = 
 
   if (links.length === 0) {
     return `<section class="related-section" aria-labelledby="related-games-title">
-  <h2 id="related-games-title">Game Serupa</h2>
+  <h2 id="related-games-title">Similar Games</h2>
   <div class="related-grid" id="related-grid"></div>
-  <p class="status-subtitle" id="related-status" hidden>Belum ada game terkait saat ini. <a href="/">Lihat semua game gratis di ${escapeHtml(siteName)}</a>.</p>
+  <p class="status-subtitle" id="related-status" hidden>No related games right now. <a href="/">See all free games on ${escapeHtml(siteName)}</a>.</p>
 </section>`;
   }
 
   return `<section class="related-section" aria-labelledby="related-games-title">
-  <h2 id="related-games-title">Game Serupa</h2>
+  <h2 id="related-games-title">Similar Games</h2>
   <div class="related-grid" id="related-grid">
     ${links.join('\n    ')}
   </div>
@@ -748,16 +748,16 @@ function buildRelatedGamesHtml(relatedGames, siteName, currentId = '', origin = 
 }
 
 function buildHowToPlay(game, category, siteName, profile) {
-  return `Buka ${game.title} di ${siteName}, tekan tombol Main Sekarang, lalu ${profile.controls}. ${profile.tip} Halaman game ${category} ini dimuat langsung di browser, jadi Anda bisa mulai bermain tanpa mengunduh atau memasang aplikasi.`;
+  return `Open ${game.title} on ${siteName}, press the Play Now button, then ${profile.controls}. ${profile.tip} This ${category} game page loads right in your browser, so you can start playing without downloading or installing an app.`;
 }
 
 function buildCategoryNote(game, category, siteName, categorySlug) {
   const categoryPath = `/kategori/${encodeURIComponent(categorySlug || 'arcade')}/`;
-  return `Di ${siteName}, halaman ${game.title} ini merangkum game ${category} dari sisi ringkasan, kontrol, dan fitur. Jelajahi ${categoryPath} untuk melihat kumpulan game ${category} lainnya, lalu bandingkan tautan game serupa di bagian bawah halaman. Setiap halaman memakai URL kanonis yang sama sehingga mudah dibagikan.`;
+  return `On ${siteName}, this ${game.title} page summarizes the ${category} game in terms of overview, controls, and features. Explore ${categoryPath} to see more ${category} games, then compare the similar game links at the bottom of the page. Every page uses the same canonical URL so it is easy to share.`;
 }
 
 function defaultDescription(game, category, siteName) {
-  return `${game.title} adalah game ${category} gratis yang bisa dimainkan langsung di browser. Tanpa download, tanpa instal, dan tanpa registrasi — cukup buka halaman ini dan tekan Main Sekarang di ${siteName}.`;
+  return `${game.title} is a free ${category} game you can play right in your browser. No download, no install, and no registration — just open this page and press Play Now on ${siteName}.`;
 }
 
 function plainText(value, maxLength = 0) {

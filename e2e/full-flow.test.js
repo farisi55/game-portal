@@ -189,7 +189,7 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       // Server-rendered SEO block is present without any client JS work:
       // canonical, robots, Open Graph, JSON-LD, and visible explanatory copy.
       await expect(page.locator('#game-seo-content')).toHaveCount(1);
-      await expect(page.locator('#game-seo-content')).toContainText('Tentang Kicau Mania');
+      await expect(page.locator('#game-seo-content')).toContainText('About Kicau Mania');
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
         'https://gimboot.com/game/local-kicau-mania/',
@@ -252,12 +252,12 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       // Desktop Chromium has no navigator.share → ui-share.js copies the
       // built share text to the clipboard and flips the button label.
       await frame.locator('#viral-share-btn').click();
-      await expect(frame.locator('#viral-share-btn')).toContainText('Teks Disalin!', {
+      await expect(frame.locator('#viral-share-btn')).toContainText('Text Copied!', {
         timeout: 10_000,
       });
 
       const shareText = await gameFrame.evaluate(() => navigator.clipboard.readText());
-      expect(shareText).toContain('skor 5'); // score interpolated into copy
+      expect(shareText).toContain('scored 5'); // score interpolated into copy
       expect(shareText).toContain('https://gimboot.com/game/local-kicau-mania/'); // canonical deep link
 
       // ---- Step 8: Close modal → back to the game --------------------------
@@ -308,7 +308,7 @@ describe('Gimboot end-to-end smoke: catalog → play → record → share', () =
       expect(body).toContain(
         '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">',
       );
-      expect(body).toContain('Tentang Kicau Mania');
+      expect(body).toContain('About Kicau Mania');
     } finally {
       await browser.close();
     }

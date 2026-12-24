@@ -648,7 +648,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Kicau Mania — Play Free on Gimboot</title>');
       expect(body).toContain(
         '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
       );
@@ -698,7 +698,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Puzzle Adventure — Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Puzzle Adventure — Play Free on Gimboot</title>');
       expect(body).toContain(
         '<link rel="canonical" href="https://gimboot.com/game/gm-100/">'
       );
@@ -728,7 +728,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       expect(res.status).toBe(410);
       expect(res.headers.get('x-robots-tag')).toContain('noindex');
       expect(body).toContain('<meta name="robots" content="noindex, follow">');
-      expect(body).toContain('sudah tidak tersedia');
+      expect(body).toContain('no longer available');
       expect(body).toContain('href="/game/local-kicau-mania/"');
       expect(body).not.toContain('rel="canonical"');
     });
@@ -763,7 +763,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Moba DOTA — Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Moba DOTA — Play Free on Gimboot</title>');
       expect(body).toContain(
         '<link rel="canonical" href="https://gimboot.com/game/local-moba/">'
       );
@@ -1044,13 +1044,13 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Kicau Mania — Play Free on Gimboot</title>');
       expect(body).toContain(
         '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
       );
       expect(body).toContain('<meta name="robots" content="index, follow, max-image-preview:large">');
-      expect(body).toContain('Tentang Kicau Mania');
-      expect(body).toContain('Cara Bermain Kicau Mania');
+      expect(body).toContain('About Kicau Mania');
+      expect(body).toContain('How to Play Kicau Mania');
       expect(body).toContain('"@type":"VideoGame"');
       expect(body).toContain('"name":"Kicau Mania"');
       expect(body).toContain('href="/game/local-ayo-kopdes/"');
@@ -1084,8 +1084,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
 
         expect(res.status).toBe(200);
         expect(body).toContain(`<h1 id="game-title">${title}</h1>`);
-        expect(body).toContain(`<h2 id="game-seo-title">Tentang ${title}</h2>`);
-        expect(body).toContain(`<h2>Cara Bermain ${title}</h2>`);
+        expect(body).toContain(`<h2 id="game-seo-title">About ${title}</h2>`);
+        expect(body).toContain(`<h2>How to Play ${title}</h2>`);
 
         const section = body.match(
           /<section class="game-info game-seo" id="game-seo-content"[\s\S]*?<\/section>/
@@ -1102,7 +1102,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
 
         expect(words.length).toBeGreaterThanOrEqual(150);
         expect(words.length).toBeLessThanOrEqual(450);
-        expect(section).toContain('<strong>Kategori:</strong>');
+        expect(section).toContain('<strong>Category:</strong>');
         expect(section).toContain('game-seo__how-to-play');
         expect(section).toContain('game-seo__category-note');
       }
@@ -1383,7 +1383,7 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     expect(res.status).toBe(404);
     expect(res.headers.get('Location')).toBe(null);
     expect(res.headers.get('x-robots-tag')).toContain('noindex');
-    expect(body).toContain('<html lang="id">');
+    expect(body).toContain('<html lang="en">');
   });
 
   it('301s /play and /play/ without an id back to the catalog', async () => {
@@ -1422,25 +1422,25 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     expect(body).not.toContain('rel="canonical"');
   });
 
-  it('renders a Beranda > category > game breadcrumb and category-specific controls', async () => {
+  it('renders a Home > category > game breadcrumb and category-specific controls', async () => {
     const arcade = await fetchThroughWorker('/game/local-kicau-mania/');
     const arcadeBody = await arcade.text();
 
     expect(arcadeBody).toContain('class="game-seo__breadcrumb"');
-    expect(arcadeBody).toContain('>Beranda</a>');
+    expect(arcadeBody).toContain('>Home</a>');
     expect(arcadeBody).toContain('<a href="/kategori/arcade/">Arcade</a>');
     expect(arcadeBody).toContain('<li aria-current="page">Kicau Mania</li>');
-    expect(arcadeBody).toContain('Ketuk layar atau klik area permainan');
+    expect(arcadeBody).toContain('Tap the screen or click the game area');
 
     const puzzle = await fetchThroughWorker('/game/gm-100/');
     const puzzleBody = await puzzle.text();
-    expect(puzzleBody).toContain('klik atau ketuk objek');
+    expect(puzzleBody).toContain('click or tap objects');
 
     const racing = await fetchThroughWorker('/game/gm-200/');
     const racingBody = await racing.text();
 
-    expect(racingBody).toContain('mengemudi, mengerem, dan menikung');
-    expect(racingBody).not.toContain('klik atau ketuk objek');
+    expect(racingBody).toContain('steer, brake, and turn');
+    expect(racingBody).not.toContain('click or tap objects');
     expect(racingBody).toContain('<li aria-current="page">Racing &amp; Fury</li>');
   });
 
@@ -1555,12 +1555,12 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
+    expect(body).toContain('<title>Kicau Mania — Play Free on Gimboot</title>');
     expect(body).toContain(
       '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
     );
     expect(body).toContain('<meta name="robots" content="index, follow, max-image-preview:large">');
-    expect(body).toContain('Tentang Kicau Mania');
+    expect(body).toContain('About Kicau Mania');
     expect(body).toContain('"@type":"VideoGame"');
     expect(body).toContain('href="/game/local-ayo-kopdes/"');
     expect(body).not.toContain('noindex, follow');
@@ -1675,7 +1675,7 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     const body = await res.text();
 
     expect(res.status).toBe(404);
-    expect(body).toContain('Game tidak ditemukan');
+    expect(body).toContain('Game not found');
   });
 });
 

@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.31
-changelog_version: 1.0.53
+knowledge_version: 1.6.32
+changelog_version: 1.0.54
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache), Task #044 (2026-12-20, perbaikan peringatan sandbox iframe + validasi query URL game lokal), Task #045 (2026-12-23, implementasi SEO & AI Search/AEO — URL `/game/{id}/`, home SSR, 6 kategori, konten game, `/llms.txt`, sitemap), dan Task #046 (2026-12-24, ad-hoc homepage: section kategori ke bahasa Inggris & dipindah ke bawah grid) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache), Task #044 (2026-12-20, perbaikan peringatan sandbox iframe + validasi query URL game lokal), Task #045 (2026-12-23, implementasi SEO & AI Search/AEO — URL `/game/{id}/`, home SSR, 6 kategori, konten game, `/llms.txt`, sitemap), Task #046 (2026-12-24, ad-hoc homepage: section kategori ke bahasa Inggris & dipindah ke bawah grid), dan Task #047 (2026-12-24, permintaan developer: terjemahkan seluruh konten user-facing situs ke bahasa Inggris) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,38 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #047 — Full-Site English Translation (Copy, Metadata, UI, Share, Error Pages, Emulator, First-Party Games) ✅
+- **Completed:** 2026-12-24
+- **Phase:** Ad-hoc (permintaan developer: seluruh konten yang terlihat pengguna di `gimboot.com` harus berbahasa Inggris; di luar urutan P04; supersedes keputusan Task #046 yang membiarkan `/kategori/{slug}/` berbahasa Indonesia)
+- **Status:** OK
+- **Branch:** `dev` (perubahan belum di-commit/push; deploy manual oleh developer)
+- **Context:** Seluruh konten user-facing situs — template, SSR/SEO copy, metadata, UI klien, share copy, halaman error/status, emulator, dan seluruh game first-party — diterjemahkan ke bahasa Inggris. Metadata bahasa diselaraskan (`lang="en"`, `og:locale en_US`, JSON-LD `inLanguage: "en"`). Rute dan slug kanonik tetap tidak berubah; nama diri game lokal tetap; guardrail SEO/AEO dan keamanan dipertahankan.
+- **Analisa / ringkasan implementasi:**
+  1. **SSR/SEO & metadata:** `src/data/seo-content.js`, `src/seo-pages.js`, `functions/game.js`, `src/index.js`, `index.html`, `game.html`, `404.html` — seluruh copy, title, meta description, OG/Twitter, JSON-LD, FAQ, tips, kategori, `/llms.txt`, pesan error/status, dan share page berbahasa Inggris. Home title `Gimboot — Play Free Online Games Without Install in Your Browser`, H1 `Gimboot — Free Online Games With No Install`, blok `About Gimboot` 175 kata, breadcrumb `Home > Category > Game`, related `Similar Games`, judul game `{Game} — Play Free on Gimboot`, share title `Play {Game} Free on Gimboot`/`Loading game... Click here...`, `inLanguage: "en"`, `og:locale en_US`. Slug/rute kanonik tetap: `/game/{id}/`, `/kategori/{slug}/` (`game-indonesia`, `arcade`, `puzzle`, `kartu`, `balap`, `multiplayer`), query game lokal tetap.
+  2. **UI klien & share:** `js/catalog.js`, `js/player.js`, `js/config.js`, `games/shared/ui-share.js` — tab, status, search, genre, toast, kartu, favorit, feedback share, error, fullscreen, related, dan seluruh template share modal berbahasa Inggris; `{SKOR}` placeholder dipertahankan, share Kicau Mania `My bird scored {SKOR} in Kicau Mania`; kategori `LOCAL_GAMES` diselaraskan (`Racing`, `Card Games`).
+  3. **Game first-party:** `games/pawzle-maze/index.html` + `game.js`, `games/kejar-koruptor/index.html`, `games/moba/index.html`, `games/kicau-mania/game.js`, `games/mobil-mbg/game.js`, `games/solitaire/index.html` + JS — seluruh teks UI/Canvas/metadata Inggris; nama diri game tetap (`Kicau Mania`, `Ayo ke Kopdes`, `Mobil MBG`, `Kejar Koruptor`, `Moba DOTA`, `Pawzle Maze`, `Solitaire`); livery polisi `POLICE`; error console Kicau Mania Inggris. Bundle Moba diaudit — UI sudah Inggris, tidak diubah.
+  4. **Test & dokumentasi:** `src/seo.test.js`, `src/index.test.js`, `e2e/full-flow.test.js` diperbarui ke ekspektasi Inggris (`About Kicau Mania`, `Text Copied!`, `scored 5`, locale/title/H1/description/breadcrumb/`/llms.txt`/error page). `knowledge.md` v1.6.32, `prd.md` v1.6.17, `docs/api.yaml` v1.0.9, `docs/manual-qa-checklist.md`, `README.md` disinkronkan.
+- **Files modified:**
+  - `src/data/seo-content.js`, `src/seo-pages.js`, `functions/game.js`, `src/index.js` — seluruh copy SSR/SEO, metadata Inggris, locale `en`/`en_US`, kategori Inggris, label kartu/related, `/llms.txt`, share page, error/status copies.
+  - `index.html`, `game.html`, `404.html` — template `lang="en"`, copy Inggris; satu `<h1>` home, tanpa `style=`/`onclick=`, nonce CSP tetap.
+  - `js/catalog.js`, `js/player.js`, `js/config.js` — UI klien & `LOCAL_GAMES` kategori Inggris (`Racing`, `Card Games`).
+  - `games/shared/ui-share.js` — 7 template share + modal Inggris; placeholder `{SKOR}` tetap.
+  - `games/pawzle-maze/index.html`, `games/pawzle-maze/game.js`, `games/kejar-koruptor/index.html`, `games/moba/index.html`, `games/kicau-mania/game.js`, `games/mobil-mbg/game.js` — copy game first-party Inggris, `POLICE`, error console Inggris.
+  - `src/seo.test.js`, `src/index.test.js`, `e2e/full-flow.test.js` — assertion bahasa Inggris.
+  - `README.md`, `prd.md`, `docs/api.yaml`, `docs/manual-qa-checklist.md`, `knowledge.md`, `changelog.md` — dokumentasi dan kontrak disinkronkan.
+- **Acceptance criteria:**
+  - [x] Seluruh konten user-facing, metadata, UI klien, share copy, error/status pages, emulator, dan game first-party berbahasa Inggris.
+  - [x] `<html lang="en">`, `og:locale en_US`, JSON-LD `inLanguage: "en"` di seluruh halaman; teks Indonesia tidak lagi dirender.
+  - [x] Rute/slug kanonik dan query game lokal tidak berubah; nama diri game lokal dipertahankan.
+  - [x] Guardrail SEO/AEO & keamanan utuh: satu `<h1>`, tanpa `style=`/`onclick=`, JSON-LD aman, nonce CSP sinkron, header keamanan tidak berubah, iframe tanpa sandbox Task #044.
+  - [x] `npm test -- --reporter=dot` → **282 tes lulus (7 file)**; `npm run lint` → **0 error/0 warning**; `node --check` file JS terkait OK.
+- **Decisions made:**
+  - [UI] **D1 — terjemahkan seluruh situs, termasuk `/kategori/{slug}/`:** keputusan Task #046 yang membiarkan halaman kategori berbahasa Indonesia digantikan oleh permintaan penuh ini; slug URL tetap agar tidak merusak SEO/redirect.
+  - [UI] **D2 — nama diri game lokal dipertahankan:** judul/merek `Kicau Mania`, `Ayo ke Kopdes`, `Mobil MBG`, `Kejar Koruptor`, `Moba DOTA`, `Pawzle Maze`, `Solitaire` tidak diterjemahkan; hanya copy di sekitarnya.
+  - [ARCH] **D3 — URL/slug/query kanonik tidak berubah:** `/game/{id}/`, `/kategori/{slug}/`, slug kategori (`game-indonesia`, `arcade`, `puzzle`, `kartu`, `balap`, `multiplayer`), dan parameter query game lokal dipertahankan; kategori tampilan menjadi `Indonesian Games`, `Arcade`, `Puzzle`, `Card Games`, `Racing`, `Multiplayer`.
+  - [ARCH] **D4 — placeholder & guardrail dipertahankan:** `{SKOR}` di `ui-share.js` tetap; nonce CSP, JSON-LD escaping, security headers, dan larangan sandbox `allow-scripts`+`allow-same-origin` tidak disentuh.
+- **Knowledge drift:** `knowledge.md` v1.6.31 → **v1.6.32**; `changelog.md` v1.0.53 → **v1.0.54**; `docs/api.yaml` v1.0.8 → **v1.0.9**; `prd.md` v1.6.16 → **v1.6.17**; `README.md` + `docs/manual-qa-checklist.md` diperbarui.
 
 ### Task #046 — Ad-hoc: Kategori Game Homepage ke Bahasa Inggris & Dipindah ke Bawah Grid ✅
 - **Completed:** 2026-12-24

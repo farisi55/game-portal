@@ -114,7 +114,7 @@ async function init() {
   els.iframe.title = title;
   setupFavorite();
 
-  // Lazy load: don't set iframe src until the user clicks "Main Sekarang".
+  // Lazy load: don't set iframe src until the user clicks "Play Now".
   // This keeps the page fast and avoids loading the game script before
   // the user actually wants to play.
   els.playBtn.addEventListener('click', () => {
@@ -208,16 +208,16 @@ function showPlayerError() {
 
   const titleElement = document.createElement('p');
   titleElement.className = 'status-title';
-  titleElement.textContent = 'Tautan game ini tidak valid';
+  titleElement.textContent = 'This game link is invalid';
 
   const subtitleElement = document.createElement('p');
   subtitleElement.className = 'status-subtitle';
-  subtitleElement.textContent = 'Kembali ke katalog dan pilih game untuk dimainkan.';
+  subtitleElement.textContent = 'Go back to the catalog and pick a game to play.';
 
   const backLink = document.createElement('a');
   backLink.className = 'btn btn--primary';
   backLink.href = '/';
-  backLink.textContent = 'Kembali ke Katalog';
+  backLink.textContent = 'Back to Catalog';
 
   els.playerStatus.append(titleElement, subtitleElement, backLink);
   els.frameWrap.hidden = true;
@@ -251,14 +251,14 @@ function togglePageFavorite() {
   });
 
   updateFavoriteButton(added);
-  flashShareFeedback(added ? 'Ditambahkan ke favorit!' : 'Dihapus dari favorit');
+  flashShareFeedback(added ? 'Added to favorites!' : 'Removed from favorites');
 }
 
 function updateFavoriteButton(favorited) {
   els.favoriteBtn.classList.toggle('player-favorite--active', favorited);
   els.favoriteBtn.setAttribute('aria-pressed', String(favorited));
-  const label = favorited ? 'Tersimpan' : 'Favorit';
-  const ariaLabel = favorited ? 'Hapus dari favorit' : 'Tambahkan ke favorit';
+  const label = favorited ? 'Saved' : 'Favorite';
+  const ariaLabel = favorited ? 'Remove from favorites' : 'Add to favorites';
   els.favoriteLabel.textContent = label;
   els.favoriteBtn.setAttribute('aria-label', ariaLabel);
   els.favoriteBtn.title = ariaLabel;
@@ -294,7 +294,7 @@ async function toggleFullscreen() {
 
 function updateFullscreenLabel() {
   const isFullscreen = Boolean(document.fullscreenElement);
-  els.fullscreenBtn.textContent = isFullscreen ? '\u2921 Keluar Layar Penuh' : '\u2922 Layar Penuh';
+  els.fullscreenBtn.textContent = isFullscreen ? '\u2921 Exit Fullscreen' : '\u2922 Fullscreen';
 }
 
 async function shareGame() {
@@ -307,7 +307,7 @@ async function shareGame() {
     try {
       await navigator.share({
         title: `${title} — Gimboot`,
-        text: `Main ${title} gratis di Gimboot`,
+        text: `Play ${title} free on Gimboot`,
         url: shareUrl,
       });
     } catch {
@@ -318,9 +318,9 @@ async function shareGame() {
 
   try {
     await navigator.clipboard.writeText(shareUrl);
-    flashShareFeedback('Tautan disalin!');
+    flashShareFeedback('Link copied!');
   } catch {
-    flashShareFeedback('Salin tautan dari kolom alamat');
+    flashShareFeedback('Copy the link from the address bar');
   }
 }
 
@@ -348,7 +348,7 @@ async function loadRelatedGames() {
     } catch (err) {
       console.error('Failed to load related games:', err);
       els.relatedStatus.hidden = false;
-      els.relatedStatus.textContent = 'Gagal memuat game terkait.';
+      els.relatedStatus.textContent = 'Failed to load related games.';
       return;
     }
   }
@@ -359,7 +359,7 @@ async function loadRelatedGames() {
 
   if (related.length === 0) {
     els.relatedStatus.hidden = false;
-    els.relatedStatus.textContent = 'Belum ada game terkait di kategori ini.';
+    els.relatedStatus.textContent = 'No related games in this category right now.';
     return;
   }
 
@@ -379,14 +379,14 @@ function createRelatedCardElement(relatedGame) {
   const image = document.createElement('img');
   image.className = 'game-card__thumb';
   image.src = safeImageUrl(relatedGame.thumb, CONFIG.ALLOWED_IMAGE_HOSTS);
-  image.alt = `Main Game ${String(relatedGame.title ?? '')} Gratis Tanpa Install`;
+  image.alt = `Play ${String(relatedGame.title ?? '')} Free Online Without Install`;
   image.loading = 'lazy';
   image.decoding = 'async';
   image.width = 512;
   image.height = 384;
   const playLabel = document.createElement('span');
   playLabel.className = 'game-card__play';
-  playLabel.textContent = '\u25b6 Main';
+  playLabel.textContent = '\u25b6 Play';
   thumbWrap.append(image, playLabel);
 
   const body = document.createElement('div');
