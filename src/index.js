@@ -1,5 +1,5 @@
 // ============================================================================
-// GET /api/games
+// Gimboot Worker — API, SEO/AEO SSR pages, security headers, and static assets.
 //
 // Fetches BOTH game catalogs server-side (GameMonetize + GamePix), normalizes
 // each into one common shape, merges them, and caches the merged result at
@@ -36,7 +36,25 @@ import {
   AppendHtml,
   RemoveElement,
   SetAttribute,
+  SetInnerContent,
+  SetTextContent,
 } from '../functions/game.js';
+import {
+  CATEGORY_BY_SLUG,
+  CATEGORIES,
+  gamesForCategory,
+} from './data/seo-content.js';
+import {
+  HOME_TITLE,
+  buildCategoryPageHtml,
+  buildGameCardsHtml,
+  buildHomeHeadExtra,
+  buildLlmsTxt,
+  categoryCanonicalPath,
+  categoryCanonicalUrl,
+  isValidGameSlug,
+  selectHomeGames,
+} from './seo-pages.js';
 
 export {
   decodeEntities,
@@ -196,7 +214,7 @@ const LOCAL_GAMES = [
     title: 'Kicau Mania',
     category: 'Arcade',
     description:
-      'Kicau Mania adalah game arcade santai tentang melatih burung kicau. Ketuk pada momen yang tepat untuk menjaga irama kicau, kumpulkan skor sebanyak mungkin, dan kalahkan rekor pemain lain. Cocok dimainkan sebentar-sebentar di ponsel maupun desktop.',
+      'Kicau Mania adalah game arcade santai tentang menerbangkan burung kicau melewati rintangan bambu. Ketuk layar atau tekan Spasi untuk mengepak, jaga ketinggian, dan lewati celah bambu sebanyak mungkin untuk mencetak skor tinggi di browser. Cocok untuk sesi singkat di ponsel maupun desktop.',
     url: '/games/kicau-mania/index.html',
     thumb: '/games/kicau-mania/thumb.svg',
     width: 360,
@@ -208,7 +226,7 @@ const LOCAL_GAMES = [
     title: 'Ayo ke Kopdes',
     category: 'Arcade',
     description:
-      'Ayo ke Kopdes mengajak Anda berbelanja di minimarket desa. Ambil barang yang ada di daftar belanja, hindari keranjang yang salah, dan selesaikan pesanan sebelum waktu habis. Game arcade ringan yang mudah dipahami dan seru untuk semua usia.',
+      'Ayo ke Kopdes adalah endless runner bertema perjalanan ke minimarket desa. Lompati batu dan parit, waspadai gagak yang terbang lebih cepat setelah skor 60, lalu kumpulkan skor sebanyak mungkin dengan keyboard atau sentuhan layar. Game lokal ini mudah dipelajari dan cocok untuk semua usia.',
     url: '/games/ayo-kopdes/index.html',
     thumb: '/games/ayo-kopdes/thumb.svg',
     width: 960,
@@ -218,9 +236,9 @@ const LOCAL_GAMES = [
   {
     id: 'local-mobil-mbg',
     title: 'Mobil MBG',
-    category: 'Arcade',
+    category: 'Balap',
     description:
-      'Mobil MBG adalah game menyetir santai bertema pengantaran makanan. Kemudikan mobil retro, hindari rintangan, dan antar pesanan tepat waktu. Kontrol sederhana, tempo cepat, dan tantangan yang cocok untuk permainan singkat di browser.',
+      'Mobil MBG adalah game menyetir santai bertema pengantaran makanan. Kemudikan van di tiga lajur, kumpulkan kotak makanan, hindari mobil dan genangan oli, lalu jaga tiga nyawa Anda selama mungkin dengan keyboard atau sentuhan layar. Kontrolnya sederhana dan langsung terasa di ponsel maupun desktop.',
     url: '/games/mobil-mbg/index.html',
     thumb: '/games/mobil-mbg/thumb.svg',
     width: 360,
@@ -232,7 +250,7 @@ const LOCAL_GAMES = [
     title: 'Kejar Koruptor',
     category: 'Arcade',
     description:
-      'Kejar Koruptor adalah game arcade kejar-kejaran yang seru. Bergerak cepat, hindari polisi, dan tangkap koruptor yang kabur. Setiap ronde menghadirkan tantangan baru dengan kontrol keyboard atau layar sentuh yang responsif.',
+      'Kejar Koruptor adalah endless runner pseudo-3D bertema kaburnya seorang koruptor dari kejaran KPK. Berpindah lajur, lompati polisi dan dokumen bukti, kumpulkan kantong uang, dan kejar skor tertinggi dengan keyboard atau sentuhan layar. Temponya cepat, tetapi kontrolnya tetap mudah dipahami pemain baru.',
     url: '/games/kejar-koruptor/index.html',
     thumb: '/games/kejar-koruptor/thumb.svg',
     width: 360,
@@ -242,9 +260,9 @@ const LOCAL_GAMES = [
   {
     id: 'local-solitaire',
     title: 'Solitaire',
-    category: 'Cards',
+    category: 'Kartu',
     description:
-      'Mainkan Solitaire Klondike klasik langsung di browser. Susun kartu ke foundation, buka kartu tertutup, dan pindahkan kartu antar-tumpukan dengan klik atau ketuk. Tidak perlu instal, tidak perlu akun, dan bisa dimainkan di desktop maupun ponsel.',
+      'Solitaire di Gimboot adalah permainan kartu Klondike klasik yang bisa dimainkan langsung di browser. Pilih Draw 1 atau Draw 3, seret kartu antar-tumpukan, gunakan hint atau undo, dan selesaikan permainan dengan skor serta waktu terbaik Anda. Tidak perlu akun atau instal, cukup buka halaman dan mulai menyusun kartu.',
     url: '/games/solitaire/index.html',
     thumb: '/games/solitaire/thumb.svg',
     width: 1024,
@@ -254,9 +272,9 @@ const LOCAL_GAMES = [
   {
     id: 'local-moba',
     title: 'Moba DOTA',
-    category: 'MOBA',
+    category: 'Multiplayer',
     description:
-      'Moba DOTA adalah game MOBA 3D yang dimainkan langsung di browser. Pilih karakter, kendalikan hero dengan WASD dan mouse, lalu bertarung untuk menguasai medan. Grafis tiga dimensi dan kontrol responsif tanpa perlu download atau instal.',
+      'Moba DOTA adalah game MOBA 3D yang dimainkan langsung di browser. Pilih hero, bergerak dengan WASD dan mouse, gunakan kemampuan unik, hancurkan menara, lindungi inti, dan kumpulkan emas untuk memenangkan pertempuran. Grafis tiga dimensi dan pertarungan bergelombang membuatnya terasa berbeda dari game arcade biasa.',
     url: '/games/moba/index.html',
     thumb: '/games/moba/thumb.svg',
     width: 1280,
@@ -268,7 +286,7 @@ const LOCAL_GAMES = [
     title: 'Pawzle Maze',
     category: 'Puzzle',
     description:
-      'Bantu Miko si kucing menemukan ikan di dalam labirin. Jelajahi lima tingkat kesulitan dengan kontrol mouse, keyboard, tombol arah, atau layar sentuh. Selesaikan labirin, catat waktu terbaik, dan lanjutkan ke tantangan berikutnya.',
+      'Pawzle Maze adalah game labirin santai di mana Miko si kucing mencari ikan di jalur tunggal. Mainkan lima tingkat kesulitan dari 7 × 7 hingga 34 × 34 dengan tombol panah, WASD, sentuhan, atau geser layar, lalu simpan waktu terbaik. Setiap tingkat membuat susunan labirin baru yang menantang ketelitian.',
     url: '/games/pawzle-maze/index.html?embed=1&parentOrigin=https%3A%2F%2Fgimboot.com',
     thumb: '/games/pawzle-maze/thumb.svg',
     width: 960,
@@ -339,24 +357,28 @@ export default {
       // /index.html and /index.htm are duplicates of the root document.
       // Tracking/query params are irrelevant on the root page, so drop them.
       response = redirectSingleHop(url, '/', false);
-    } else if (/^\/game\.html(\/.*)?$/i.test(url.pathname)) {
-      // Legacy shell (including trailing/wildcard paths): exactly one 301 hop
-      // to the canonical /game?id={id} URL (query string dropped). No
-      // /game.html -> /game -> /game?id= chain. A shell with no ?id= goes back
-      // to the catalog instead of becoming an indexable thin page.
-      response = await handleLegacyGameHtmlRoute(request, url, env, ctx);
-    } else if (/^\/game\/?$/.test(url.pathname)) {
-      // Canonical game page. Any non-canonical spelling (extra query params,
-      // alternate parameter order, trailing slash) gets a single 301 to
-      // /game?id={id} before the catalog is touched; the clean URL is then
-      // server-rendered with unique title, meta, OG, JSON-LD, and body copy.
-      // `/game/` is included so the asset layer's trailing-slash
-      // normalization cannot insert an extra 307 ahead of the 301.
-      response = await handleGameRoute(request, url, env, ctx);
     } else if (url.protocol === 'http:' && !isLoopbackHost(url.hostname)) {
       const httpsUrl = new URL(url);
       httpsUrl.protocol = 'https:';
       response = Response.redirect(httpsUrl.toString(), 301);
+    } else if (url.pathname === '/') {
+      // Homepage is server-rendered: the catalog grid, categories, about
+      // block, and structured data are present in the first HTML response.
+      response = await handleHomeRoute(request, url, env, ctx);
+      canonicalUrl = SITE_ROOT;
+    } else if (/^\/game\.html(\/.*)?$/i.test(url.pathname)) {
+      // Legacy shell (including trailing/wildcard paths): exactly one 301 hop
+      // to the canonical /game/{id}/ URL (query string dropped).
+      response = await handleLegacyGameHtmlRoute(request, url, env, ctx);
+    } else if (url.pathname === '/game' || url.pathname.startsWith('/game/')) {
+      // Canonical game page is /game/{slug}/. Legacy /game?id={slug} is only
+      // redirected after verifying the slug exists in the catalog; empty or
+      // unknown slugs are real 404s instead of redirecting to a dead URL.
+      response = await handleGameRoute(request, url, env, ctx);
+    } else if (url.pathname === '/kategori' || url.pathname.startsWith('/kategori/')) {
+      response = await handleCategoryRoute(request, url, env, ctx);
+    } else if (url.pathname === '/llms.txt') {
+      response = handleLlmsTxt(request);
     } else if (url.pathname === '/api/health') {
       response = handleApiHealth();
     } else if (url.pathname === '/api/games') {
@@ -600,9 +622,9 @@ function buildContentSecurityPolicy(nonce, hostname = '', pathname = '') {
 
 /**
  * Fetches + merges both catalogs (GameMonetize + GamePix), cached at the
- * edge under one shared key so /api/games and /game?id= never issue redundant
- * upstream requests for the same `num`. Returns the raw array — callers
- * decide how to present it (JSON response vs. HTML meta lookup).
+ * edge under one shared key so /api/games and /game/{id}/ never issue
+ * redundant upstream requests for the same `num`. Returns the raw array —
+ * callers decide how to present it (JSON response vs. HTML meta lookup).
  */
 export async function getCombinedGames(num, env, ctx) {
   const cache = caches.default;
@@ -714,7 +736,7 @@ export async function handleApiSearch(url, env, ctx) {
 //
 // Completely stateless (no KV). Fetches the game catalog, finds the game by
 // ID, and returns raw HTML with OG/Twitter meta tags. Human users are
-// redirected to the canonical /game?id={gameId} URL.
+// redirected to the canonical /game/{gameId}/ URL.
 // ----------------------------------------------------------------------------
 
 export async function handleShareRoute(request, url, env, ctx) {
@@ -740,35 +762,36 @@ export async function handleShareRoute(request, url, env, ctx) {
     const targetUrl = gameCanonicalUrl(game, SITE_ORIGIN);
 
     const imageUrl = safeImageUrl(game.thumb, SITE_ORIGIN);
-    const description = `Play ${game.title} free online at ${SITE_NAME}. ${game.category} game, no install — just play, have fun, right in your browser.`;
+    const description = `Mainkan ${game.title} gratis di ${SITE_NAME}. Game ${game.category || 'HTML5'} tanpa install yang langsung bisa dimainkan di browser.`;
 
     const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Play ${escapeHtmlAttr(game.title)} on ${SITE_NAME}!</title>
+  <title>Main ${escapeHtmlAttr(game.title)} Gratis di ${SITE_NAME}</title>
   <meta name="robots" content="noindex, follow">
 
   <!-- Open Graph / Facebook / Threads -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${escapeHtmlAttr(SITE_NAME)}">
+  <meta property="og:locale" content="id_ID">
   <meta property="og:url" content="${escapeHtmlAttr(targetUrl)}">
-  <meta property="og:title" content="Play ${escapeHtmlAttr(game.title)} Instantly!">
+  <meta property="og:title" content="Main ${escapeHtmlAttr(game.title)} Gratis di ${escapeHtmlAttr(SITE_NAME)}">
   <meta property="og:description" content="${escapeHtmlAttr(description)}">
   <meta property="og:image" content="${escapeHtmlAttr(imageUrl)}">
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtmlAttr(game.title)}">
-  <meta name="twitter:description" content="Play ${escapeHtmlAttr(game.title)} free online at ${escapeHtmlAttr(SITE_NAME)}.">
+  <meta name="twitter:description" content="${escapeHtmlAttr(description)}">
   <meta name="twitter:image" content="${escapeHtmlAttr(imageUrl)}">
 
   <!-- Redirect for human users (bots typically stop processing here) -->
   <meta http-equiv="refresh" content="0; url=${escapeHtmlAttr(targetUrl)}">
 </head>
 <body>
-  <p>Loading game... <a href="${escapeHtmlAttr(targetUrl)}">Click here</a> if not automatically redirected.</p>
+  <p>Memuat game... <a href="${escapeHtmlAttr(targetUrl)}">Klik di sini</a> jika tidak dialihkan otomatis.</p>
 </body>
 </html>`;
 
@@ -778,7 +801,7 @@ export async function handleShareRoute(request, url, env, ctx) {
         'Cache-Control': 'public, max-age=86400',
         // /share/{id} is a social-card endpoint with a meta refresh, not a
         // search landing page. Keep it out of the index and pass authority to
-        // the canonical /game?id= URL it points at.
+        // the canonical /game/{id}/ URL it points at.
         'X-Robots-Tag': 'noindex, follow',
       },
     });
@@ -826,6 +849,126 @@ export function redirectSingleHop(url, pathname, preserveSearch = true) {
 }
 
 /**
+ * Canonical redirect anchored on the production custom domain. Public SEO
+ * routes (games and categories) must never emit a Location header that
+ * varies with a preview host or a loopback dev server.
+ */
+export function canonicalRedirect(pathname) {
+  return Response.redirect(`${SITE_ORIGIN}${pathname}`, 301);
+}
+
+// ----------------------------------------------------------------------------
+// Homepage — SSR catalog grid + JSON-LD (WebSite, Organization)
+// ----------------------------------------------------------------------------
+
+export async function handleHomeRoute(request, _url, env, ctx) {
+  const assetResponse = await env.ASSETS.fetch(
+    new Request('https://assets.local/', request)
+  );
+  if (!assetResponse.ok || !isHtmlResponse(assetResponse)) {
+    return serviceUnavailableResponse(request);
+  }
+
+  let feedGames = [];
+  try {
+    const { games } = await getCombinedGames(CATALOG_DEFAULT_NUM, env, ctx);
+    if (Array.isArray(games)) feedGames = games;
+  } catch (error) {
+    structuredLog('error', 'Homepage catalog fetch failed', { reason: String(error) });
+  }
+
+  const homeGames = selectHomeGames(feedGames, LOCAL_GAMES);
+  const gridHtml = buildGameCardsHtml(homeGames, {
+    origin: SITE_ORIGIN,
+    showSource: true,
+  });
+  const headExtra = buildHomeHeadExtra(SITE_ORIGIN);
+
+  return new HTMLRewriter()
+    .on('html', new SetAttribute('lang', 'id'))
+    .on('link[rel="canonical"]', new RemoveElement())
+    .on('meta[name="description"]', new RemoveElement())
+    .on('meta[name="robots"]', new RemoveElement())
+    .on('meta[property^="og:"]', new RemoveElement())
+    .on('meta[name^="twitter:"]', new RemoveElement())
+    .on('script[type="application/ld+json"]', new RemoveElement())
+    .on('title', new SetTextContent(HOME_TITLE))
+    .on('head', new AppendHtml(headExtra))
+    .on('#game-grid', new SetInnerContent(gridHtml))
+    .on('#game-count', new SetTextContent(String(homeGames.length)))
+    .transform(assetResponse);
+}
+
+// ----------------------------------------------------------------------------
+// Categories — /kategori/<slug>/ landing pages
+// ----------------------------------------------------------------------------
+
+export async function handleCategoryRoute(request, url, env, ctx) {
+  const path = url.pathname;
+  if (path === '/kategori' || path === '/kategori/') {
+    return redirectSingleHop(url, '/', false);
+  }
+
+  const match = /^\/kategori\/([^/]+?)(\/?)$/.exec(path);
+  if (!match) return notFoundResponse(request, env);
+
+  let slug;
+  try {
+    slug = decodeURIComponent(match[1]);
+  } catch {
+    return notFoundResponse(request, env);
+  }
+  if (!slug || slug.includes('/') || !CATEGORY_BY_SLUG[slug]) {
+    return notFoundResponse(request, env);
+  }
+
+  const hasTrailingSlash = match[2] === '/';
+  if (!hasTrailingSlash) {
+    return canonicalRedirect(categoryCanonicalPath(slug));
+  }
+  if (url.search) {
+    return canonicalRedirect(categoryCanonicalPath(slug));
+  }
+
+  let feedGames = [];
+  try {
+    const { games } = await getCombinedGames(CATALOG_MAX_NUM * 2, env, ctx);
+    if (Array.isArray(games)) feedGames = games;
+  } catch (error) {
+    structuredLog('error', 'Category catalog fetch failed', { reason: String(error) });
+  }
+
+  const allGames = [...LOCAL_GAMES, ...feedGames];
+  const categoryGames = gamesForCategory(slug, allGames);
+  const html = buildCategoryPageHtml(CATEGORY_BY_SLUG[slug], categoryGames, {
+    origin: SITE_ORIGIN,
+  });
+
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}`,
+    },
+  });
+}
+
+// ----------------------------------------------------------------------------
+// /llms.txt — concise Markdown discovery file for AI answer engines
+// ----------------------------------------------------------------------------
+
+export function handleLlmsTxt(request = null) {
+  const body = buildLlmsTxt(LOCAL_GAMES, SITE_ORIGIN);
+  return new Response(request && request.method === 'HEAD' ? null : body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}`,
+    },
+  });
+}
+
+/**
  * Canonical for static HTML assets that are not handled by /game or /share.
  * Kept in sync with the server-side canonical injection in withSecurityHeaders.
  * Legacy /game and /game.html return '' — those URLs are either the canonical
@@ -859,34 +1002,54 @@ export function canonicalUrlForStaticPage(url) {
 
 /**
  * Legacy game shell route. /game.html and /game.html/* never render HTML:
- * they 301 straight to /game?id={id} in a single hop. A shell with no id has
+ * they 301 straight to /game/{id}/ in a single hop. A shell with no id has
  * no canonical destination, so it goes back to the catalog.
  */
 export async function handleLegacyGameHtmlRoute(request, url, _env, _ctx) {
   const gameId = (url.searchParams.get('id') || '').trim();
   if (!gameId) return redirectSingleHop(url, '/', false);
-  return redirectSingleHop(url, gameCanonicalPath(gameId), false);
+  if (!isValidGameSlug(gameId)) return notFoundResponse(request, _env);
+  return canonicalRedirect(gameCanonicalPath(gameId));
 }
 
 /**
- * Canonical /game?id={id} route.
+ * Canonical game route: /game/{slug}/.
  *
- * The id is the ONLY parameter that is read; every other query parameter is
- * deliberately ignored and dropped by a single 301. The flow is:
- *   - non-canonical spelling -> 301 /game?id={id} (even before a lookup)
- *   - valid id               -> 200 SSR page
- *   - retired gm-/gp- id     -> 410 Gone (noindex, links to active games)
- *   - unknown other id       -> 404
- *   - catalog down           -> 503 (temporary; do not deindex the game)
- *   - missing id             -> 301 / (catalog, not an indexable shell)
+ * `/game?id={slug}` is the legacy spelling. It only redirects to the new
+ * canonical URL after the slug is found in the catalog, so a missing id or an
+ * unknown slug is a real 404 (never a redirect to a dead URL). The slug is
+ * the catalog id (`local-*`, `gm-*`, `gp-*`).
  */
 export async function handleGameRoute(request, url, env, ctx) {
-  const gameId = (url.searchParams.get('id') || '').trim();
-  if (!gameId) return redirectSingleHop(url, '/', false);
+  const path = url.pathname;
 
-  const canonicalPath = gameCanonicalPath(gameId);
-  if (`${url.pathname}${url.search}` !== canonicalPath) {
-    return redirectSingleHop(url, canonicalPath, false);
+  if (path === '/game' || path === '/game/') {
+    const rawId = (url.searchParams.get('id') || '').trim();
+    if (!rawId || !isValidGameSlug(rawId)) {
+      return notFoundResponse(request, env);
+    }
+    const resolution = await resolveGameById(rawId, env, ctx);
+    if (resolution.status === 'unavailable') return serviceUnavailableResponse(request);
+    if (!resolution.game) return notFoundResponse(request, env);
+    return canonicalRedirect(gameCanonicalPath(rawId));
+  }
+
+  const match = /^\/game\/([^/]+?)(\/?)$/.exec(path);
+  if (!match) return notFoundResponse(request, env);
+
+  let gameId;
+  try {
+    gameId = decodeURIComponent(match[1]);
+  } catch {
+    return notFoundResponse(request, env);
+  }
+  if (!gameId || !isValidGameSlug(gameId)) {
+    return notFoundResponse(request, env);
+  }
+
+  const hasTrailingSlash = match[2] === '/';
+  if (!hasTrailingSlash || url.search) {
+    return canonicalRedirect(gameCanonicalPath(gameId));
   }
 
   const resolution = await resolveGameById(gameId, env, ctx);
@@ -922,7 +1085,7 @@ export async function handleGameRoute(request, url, env, ctx) {
 /**
  * Legacy /play/{id}/{slug} route. `/play` was the old canonical form; it now
  * exists only as a single-hop 301 source. The slug (if any) is ignored — the
- * id alone identifies the game, matching the canonical /game?id={id} form.
+ * id alone identifies the game, matching the canonical /game/{id}/ form.
  */
 export function handlePlayRoute(_request, url, _env) {
   const segments = url.pathname.split('/').filter(Boolean); // ['play', '<id>', ...]
@@ -933,7 +1096,8 @@ export function handlePlayRoute(_request, url, _env) {
     gameId = null;
   }
   if (!gameId) return redirectSingleHop(url, '/', false);
-  return redirectSingleHop(url, gameCanonicalPath(gameId), false);
+  if (!isValidGameSlug(gameId)) return notFoundResponse(_request, _env);
+  return canonicalRedirect(gameCanonicalPath(gameId));
 }
 
 /** True for GameMonetize/GamePix ids that are absent from the live feed. */
@@ -1024,7 +1188,7 @@ const FALLBACK_404_HTML = `<!DOCTYPE html>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Just Play, Have Fun</span></span></a>
+    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">Tanpa Install, Langsung Main, Seru!</span></span></a>
   </div>
 </header>
 <main>
@@ -1034,7 +1198,7 @@ const FALLBACK_404_HTML = `<!DOCTYPE html>
     <a class="btn btn--primary" href="/">Kembali ke Katalog</a>
   </div>
 </main>
-<footer class="site-footer"><p>Gimboot — no install, just play, have fun.</p></footer>
+<footer class="site-footer"><p>Gimboot — main game online gratis tanpa install.</p></footer>
 </body>
 </html>`;
 
@@ -1044,7 +1208,7 @@ const FALLBACK_404_HTML = `<!DOCTYPE html>
  * route share the same page. Never gets a canonical tag injected.
  */
 export async function notFoundResponse(request, env) {
-  let html = FALLBACK_404_HTML;
+  let assetResponse = null;
   try {
     if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
       // Fetch the extensionless path: html_handling ("auto-trailing-slash")
@@ -1057,14 +1221,25 @@ export async function notFoundResponse(request, env) {
       );
       if (asset.ok && isHtmlResponse(asset)) {
         const text = await asset.text();
-        if (text.trim()) html = text;
+        if (text.trim()) assetResponse = new Response(text, { headers: asset.headers });
       }
     }
   } catch {
     // fall back to the inline 404 page
   }
 
-  return new Response(request.method === 'HEAD' ? null : html, {
+  const response = assetResponse || new Response(FALLBACK_404_HTML, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+
+  // Guarantee the Indonesian document language even if an older 404 asset is
+  // deployed, and never let a canonical tag leak onto an error document.
+  const transformed = new HTMLRewriter()
+    .on('html', new SetAttribute('lang', 'id'))
+    .on('link[rel="canonical"]', new RemoveElement())
+    .transform(response);
+
+  return new Response(request.method === 'HEAD' ? null : transformed.body, {
     status: 404,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
@@ -1104,7 +1279,7 @@ export async function goneResponse(request, gameId, popularGames = []) {
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Just Play, Have Fun</span></span></a>
+    <a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">Tanpa Install, Langsung Main, Seru!</span></span></a>
   </div>
 </header>
 <main>
@@ -1118,7 +1293,7 @@ export async function goneResponse(request, gameId, popularGames = []) {
     ${gamesHtml}
   </section>
 </main>
-<footer class="site-footer"><p>Gimboot — no install, just play, have fun.</p></footer>
+<footer class="site-footer"><p>Gimboot — main game online gratis tanpa install.</p></footer>
 </body>
 </html>`;
 
@@ -1148,9 +1323,9 @@ export function serviceUnavailableResponse(request) {
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<header class="site-header"><div class="header-inner"><a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">No Install, Just Play, Have Fun</span></span></a></div></header>
+<header class="site-header"><div class="header-inner"><a href="/" class="brand-lockup"><span class="brand-text"><span class="wordmark">GIMBOOT</span><span class="tagline">Tanpa Install, Langsung Main, Seru!</span></span></a></div></header>
 <main><div class="status-block"><p class="status-title">Katalog sedang dimuat ulang</p><p class="status-subtitle">Coba muat ulang halaman ini beberapa saat lagi.</p><a class="btn btn--primary" href="/">Kembali ke Katalog</a></div></main>
-<footer class="site-footer"><p>Gimboot — no install, just play, have fun.</p></footer>
+<footer class="site-footer"><p>Gimboot — main game online gratis tanpa install.</p></footer>
 </body>
 </html>`;
 
@@ -1188,7 +1363,13 @@ async function handleSitemap(_url, env, ctx) {
   // Always emit the production custom-domain origin, regardless of the
   // incoming request host/protocol. This keeps workers.dev previews from
   // leaking into the production sitemap. Every game entry is the canonical
-  // /game?id={id} form — never /play/{id}/{slug}, never a .html URL.
+  // /game/{id}/ form — never /play/{id}/{slug}, never a .html URL, never the
+  // legacy ?id= query string.
+  const categoryEntries = CATEGORIES.map((category) => {
+    const loc = categoryCanonicalUrl(category.slug, SITE_ORIGIN);
+    return `<url><loc>${escapeHtmlAttr(loc)}</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>`;
+  });
+
   const seenIds = new Set();
   const gameEntries = allGames
     .filter((game) => {
@@ -1206,6 +1387,7 @@ async function handleSitemap(_url, env, ctx) {
 
   const urlEntries = [
     `<url><loc>${escapeHtmlAttr(SITE_ROOT)}</loc><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+    ...categoryEntries,
     ...gameEntries,
   ];
 

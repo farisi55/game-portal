@@ -4,63 +4,100 @@
 
   Production note: this project is a Cloudflare Worker with static assets
   (wrangler.toml, `run_worker_first = ["/*"]`). The Worker handles
-  GET /sitemap.xml dynamically and merges the root URL plus every active
-  catalog game's canonical /game?id={id} URL. This file is the correct
-  fallback for a pure static deployment and is intentionally limited to those
-  forms:
+  GET /sitemap.xml dynamically and emits the homepage, all six category
+  landing pages, and every active catalog game with its canonical
+  /game/{id}/ URL. This file is the correct fallback for a pure static
+  deployment and is intentionally limited to those forms:
 
     - https://gimboot.com/ (root, trailing slash)
-    - https://gimboot.com/game?id={id} (canonical game pages)
+    - https://gimboot.com/kategori/{slug}/ (category landing pages)
+    - https://gimboot.com/game/{id}/ (canonical game pages)
 
-  Never add .html URLs, /play/{id}/{slug} URLs, /emulator/ (not a search
-  landing page), or duplicate spellings of a game id.
+  Never add .html URLs, ?id= query URLs, /play/{id}/{slug} URLs, /emulator/
+  (not a search landing page), or duplicate spellings of a game id.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://gimboot.com/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-kicau-mania</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/kategori/game-indonesia/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gimboot.com/kategori/arcade/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gimboot.com/kategori/puzzle/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gimboot.com/kategori/kartu/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gimboot.com/kategori/balap/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gimboot.com/kategori/multiplayer/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://gimboot.com/game/local-kicau-mania/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-ayo-kopdes</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/game/local-ayo-kopdes/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-mobil-mbg</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/game/local-mobil-mbg/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-kejar-koruptor</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/game/local-kejar-koruptor/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-solitaire</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/game/local-solitaire/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-moba</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/game/local-moba/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://gimboot.com/game?id=local-pawzle-maze</loc>
-    <lastmod>2026-12-03</lastmod>
+    <loc>https://gimboot.com/game/local-pawzle-maze/</loc>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -15,7 +15,7 @@ export const CONFIG = {
   LOAD_MORE_COUNT: 10,
   MAX_GAME_COUNT: 200,
 
-  // Hostnames allowed as an <iframe src>. The canonical /game?id={id} route
+  // Hostnames allowed as an <iframe src>. The canonical /game/{id}/ route
   // resolves the embed URL server-side and exposes it as a meta tag, so
   // the player never accepts a URL from the query string. This allowlist is
   // the second line of defense for every resolved value. Exact active hosts
@@ -61,7 +61,7 @@ export const CONFIG = {
     {
       id: 'local-mobil-mbg',
       title: 'Mobil MBG',
-      category: 'Arcade',
+      category: 'Balap',
       url: '/games/mobil-mbg/index.html',
       thumb: '/games/mobil-mbg/thumb.svg',
       width: 360,
@@ -81,7 +81,7 @@ export const CONFIG = {
     {
       id: 'local-solitaire',
       title: 'Solitaire',
-      category: 'Cards',
+      category: 'Kartu',
       url: '/games/solitaire/index.html',
       thumb: '/games/solitaire/thumb.svg',
       width: 1024,
@@ -91,7 +91,7 @@ export const CONFIG = {
     {
       id: 'local-moba',
       title: 'Moba DOTA',
-      category: 'MOBA',
+      category: 'Multiplayer',
       url: '/games/moba/index.html',
       thumb: '/games/moba/thumb.svg',
       width: 1280,
@@ -118,8 +118,8 @@ export const CONFIG = {
   // and the game page works normally without monetisation.
   AD_SCRIPT_URL: '',
 
-  // How many related games to show on the player page.
-  RELATED_GAMES_LIMIT: 12,
+  // How many related games to show on the player page (matches SSR block).
+  RELATED_GAMES_LIMIT: 6,
 
   // sessionStorage key used to hand the already-fetched catalog from
   // index.html to the player page, avoiding a second network round-trip when

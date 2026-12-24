@@ -15,21 +15,26 @@
 // ----------------------
 // There is exactly ONE canonical game URL form:
 //
-//     https://gimboot.com/game?id={id}
+//     https://gimboot.com/game/{id}/
 //
-// No `.html`, no slug path, no `title`/`url`/`thumb`/`category`/`w`/`h`
-// parameters. `/game.html?...` and `/play/:id/*` are single-hop 301s to that
-// form, and any extra query parameter on `/game` is stripped by a single 301
-// before this renderer runs. Keeping one query key (`id`) is what makes the
-// URLs stable and deduplicates cleanly in Google Search Console.
+// The catalog id is used as the slug (local-*, gm-*, gp-*). No `.html`, no
+// query-string metadata, no extra parameters. `/game?id={id}`,
+// `/game.html?id={id}`, `/play/{id}/*`, and `/game/{id}` are single-hop 301s
+// to the trailing-slash canonical form. Keeping one URL shape keeps internal
+// links, canonical tags, JSON-LD, sitemap entries, and share links identical.
 // ============================================================================
+
+import {
+  CATEGORY_BY_SLUG,
+  getGameSeoContent,
+} from '../src/data/seo-content.js';
 
 export const SITE_NAME = 'Gimboot';
 export const SITE_ORIGIN = 'https://gimboot.com';
 export const SITE_ROOT = `${SITE_ORIGIN}/`;
 
 const META_DESCRIPTION_MAX = 158;
-const BODY_DESCRIPTION_MAX = 700;
+const BODY_DESCRIPTION_MAX = 1600;
 const OVERVIEW_WORD_MAX = 110;
 const RELATED_GAMES_LIMIT = 6;
 
@@ -41,7 +46,7 @@ export const ALLOWED_IMAGE_HOSTS = ['img.gamemonetize.com', 'img.gamepix.com'];
 /**
  * Category-specific copy used by the SSR renderer. Each profile supplies the
  * "about" angle, control summary, tips, and feature bullets for one broad
- * genre. This is what keeps /game?id={id} pages from looking like the same
+ * genre. This is what keeps /game/{id}/ pages from looking like the same
  * template with only the title swapped — the main duplicate-content signal
  * reported by Google Search Console.
  */
@@ -257,14 +262,17 @@ export function escapeJsonLd(obj) {
   return JSON.stringify(obj)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026');
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 }
 
-/** Canonical path for a game (or a bare game id): `/game?id={id}`. */
+/** Canonical path for a game (or a bare game id): `/game/{id}/`. */
 export function gameCanonicalPath(gameOrId) {
   const rawId =
     gameOrId && typeof gameOrId === 'object' ? gameOrId.id : gameOrId;
-  return `/game?id=${encodeURIComponent(String(rawId ?? ''))}`;
+  const encoded = encodeURIComponent(String(rawId ?? ''));
+  return encoded ? `/game/${encoded}/` : '/game/';
 }
 
 /** Absolute canonical URL for a game. */
@@ -406,9 +414,13 @@ export function renderGamePage(assetResponse, game, options = {}) {
     ? options.relatedGames
     : [];
   const canonicalUrl = gameCanonicalUrl(game, origin);
-  const seo = buildGameSeo(game, { siteName, canonicalUrl });
+  const seo = buildGameSeo(game, { siteName, canonicalUrl, origin });
   const headExtra = buildHeadExtra(game, seo, { origin, siteName });
-  const bodyHtml = buildBodySection(game, seo, { siteName, relatedGames });
+  const bodyHtml = buildBodySection(game, seo, {
+    siteName,
+    relatedGames,
+    origin,
+  });
 
   return new HTMLRewriter()
     .on('html', new SetAttribute('lang', 'id'))
@@ -428,37 +440,64 @@ export function renderGamePage(assetResponse, game, options = {}) {
     .transform(assetResponse);
 }
 
-function buildGameSeo(game, { siteName, canonicalUrl }) {
-  const title = `${game.title} - Main Gratis di ${siteName}`;
+function buildGameSeo(game, { siteName, canonicalUrl, origin }) {
+  const title = `${game.title} — Main Gratis di ${siteName}`;
   const category = String(game.category || 'Game').trim() || 'Game';
   const profile = resolveCategoryProfile(category);
+  const content = getGameSeoContent(game);
+  const categorySlug = content.categorySlug || 'arcade';
+  const categoryName =
+    (CATEGORY_BY_SLUG[categorySlug] && CATEGORY_BY_SLUG[categorySlug].name) ||
+    category;
   const rawDescription = plainText(game.description);
+  const answerFirst = plainText(content.answerFirst);
+  const descriptionText =
+    content.description && content.description !== content.answerFirst
+      ? plainText(content.description)
+      : '';
   const baseDescription =
     rawDescription || defaultDescription(game, category, siteName);
-  // Keep the overview comfortably inside the 150–250-word body-copy budget.
-  // The feed description is unique per game; the category focus and the
-  // title/category sentence give short or missing feed descriptions enough
-  // substance without turning the page into a keyword dump.
-  const overview = truncateWords(
-    `${baseDescription} ${profile.focus} ${game.title} masuk kategori ${category} di ${siteName} dan bisa dimainkan langsung di browser tanpa instal.`,
+  // Fallback copy is intentionally short and anchored on the feed's own
+  // description; it is not repeated boilerplate across thousands of pages.
+  const fallbackOverview = truncateWords(
+    `${baseDescription} ${game.title} bisa dimainkan gratis di browser pada kategori ${category} di ${siteName}. ${profile.focus}`,
     OVERVIEW_WORD_MAX
   );
-  const longDescription = truncateText(overview, BODY_DESCRIPTION_MAX);
-  const description = truncateText(
-    `${game.title}: ${longDescription} Main gratis tanpa download di ${siteName}.`,
-    META_DESCRIPTION_MAX
+  const overview = answerFirst || fallbackOverview;
+  const longDescription = truncateText(
+    descriptionText || answerFirst || fallbackOverview,
+    BODY_DESCRIPTION_MAX
   );
-  const howToPlay = buildHowToPlay(game, category, siteName, profile);
-  const categoryNote = buildCategoryNote(game, category, siteName);
-  const imageUrl = safeImageUrl(game.thumb);
+  const primaryParagraph = answerFirst || fallbackOverview;
+  const description = truncateText(primaryParagraph, META_DESCRIPTION_MAX);
+  const howToPlay = content.controls
+    ? `Buka halaman ${game.title} di ${siteName} dan tekan tombol Main Sekarang. ${content.controls} ${profile.tip}`
+    : buildHowToPlay(game, category, siteName, profile);
+  const categoryNote = buildCategoryNote(
+    game,
+    categoryName,
+    siteName,
+    categorySlug
+  );
+  const imageUrl = safeImageUrl(game.thumb, origin);
 
   return {
     title,
     category,
+    categorySlug,
+    categoryName,
     description,
     overview,
-    longDescription,
+    fallbackOverview,
+    answerFirst,
+    descriptionText,
+    schemaDescription: longDescription,
     howToPlay,
+    controls: content.controls || '',
+    tips: content.tips || [],
+    faq: content.faq || [],
+    datePublished: content.datePublished,
+    contentSource: content.source,
     categoryNote,
     imageUrl,
     canonicalUrl,
@@ -475,8 +514,23 @@ function resolveCategoryProfile(category) {
   );
 }
 
+/** Normalizes a validated embed URL to an absolute URL for JSON-LD. */
+function absoluteEmbedUrlForJsonLd(rawUrl, origin) {
+  const safe = safeEmbedUrl(rawUrl);
+  if (!safe) return '';
+  if (safe.startsWith('/')) {
+    try {
+      return new URL(safe, origin).toString();
+    } catch {
+      return '';
+    }
+  }
+  return safe;
+}
+
 function buildHeadExtra(game, seo, { origin, siteName }) {
   const playerEmbedUrl = safeEmbedUrl(game.url);
+  const embedUrl = absoluteEmbedUrlForJsonLd(game.url, origin);
   // Keep first-party thumbs root-relative for the client player (so stored
   // favorites stay same-origin paths); feed thumbs are already validated.
   const playerImageUrl =
@@ -485,27 +539,51 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
     name: game.title,
-    description: seo.longDescription,
+    description: seo.schemaDescription,
     genre: seo.category,
     url: seo.canonicalUrl,
     image: seo.imageUrl,
-    applicationCategory: 'GameApplication',
-    operatingSystem: 'Windows, Android, iOS, macOS',
-    gamePlatform: 'Web Browser',
-    playMode: 'SinglePlayer',
-    inLanguage: 'id-ID',
+    applicationCategory: 'Game',
+    operatingSystem: 'Any',
+    gamePlatform: 'Web browser',
+    inLanguage: 'id',
+    datePublished: seo.datePublished,
     isAccessibleForFree: true,
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'IDR',
-      category: 'free',
-    },
     publisher: {
       '@type': 'Organization',
       name: siteName,
-      url: origin,
+      url: `${origin}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${origin}/icon-512.png`,
+      },
     },
+  };
+  if (embedUrl) jsonLd.embedUrl = embedUrl;
+
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Beranda',
+        item: `${origin}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: seo.categoryName,
+        item: `${origin}/kategori/${seo.categorySlug}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: game.title,
+        item: seo.canonicalUrl,
+      },
+    ],
   };
 
   return [
@@ -533,39 +611,83 @@ function buildHeadExtra(game, seo, { origin, siteName }) {
     `<meta name="gimboot-play-width" content="${escapeHtmlAttr(game.width ?? '')}">`,
     `<meta name="gimboot-play-height" content="${escapeHtmlAttr(game.height ?? '')}">`,
     `<script type="application/ld+json">${escapeJsonLd(jsonLd)}</script>`,
+    `<script type="application/ld+json">${escapeJsonLd(breadcrumbLd)}</script>`,
   ].join('\n');
 }
 
-function buildBodySection(game, seo, { siteName, relatedGames }) {
+function buildBodySection(game, seo, { siteName, relatedGames, origin }) {
   const title = escapeHtml(game.title);
-  const category = escapeHtml(seo.category);
-  const relatedHtml = buildRelatedGamesHtml(relatedGames, siteName);
+  const category = escapeHtml(seo.categoryName || seo.category);
+  const categoryUrl = `/kategori/${encodeURIComponent(seo.categorySlug)}/`;
+  const relatedHtml = buildRelatedGamesHtml(
+    relatedGames,
+    siteName,
+    game.id,
+    origin
+  );
   const featureItems = [
     ...(seo.features || []),
     `Main ${game.title} gratis di browser — tanpa download, tanpa instal.`,
-    'Bisa dimainkan di Windows, Android, iOS, dan macOS.',
+    'Bisa dimainkan di ponsel, tablet, dan desktop modern.',
     'Tanpa registrasi atau akun.',
     'Mode layar penuh untuk pengalaman bermain yang lebih imersif.',
   ]
     .map((feature) => `<li>${escapeHtml(feature)}</li>`)
     .join('\n    ');
 
+  const answerParagraph = seo.answerFirst
+    ? `<p class="game-seo__answer-first">${escapeHtml(seo.answerFirst)}</p>`
+    : `<p class="game-seo__overview">${escapeHtml(seo.fallbackOverview)}</p>`;
+  const descriptionParagraph = seo.descriptionText
+    ? `<p class="game-seo__overview">${escapeHtml(seo.descriptionText)}</p>`
+    : '';
+  const controlsParagraph = seo.controls
+    ? `<p class="game-seo__how-to-play">${escapeHtml(seo.controls)}</p>`
+    : '';
+  const howToParagraph =
+    seo.contentSource === 'local' && seo.controls
+      ? ''
+      : `<p class="game-seo__how-to-play">${escapeHtml(seo.howToPlay)}</p>`;
+  const tipsHtml = (seo.tips || []).length
+    ? `<h2>Tips Bermain ${title}</h2>
+  <ul class="game-tips">
+    ${seo.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('\n    ')}
+  </ul>`
+    : '';
+  const faqHtml = (seo.faq || []).length
+    ? `<section class="game-faq" aria-labelledby="game-faq-title">
+  <h2 id="game-faq-title">Pertanyaan Umum tentang ${title}</h2>
+  <dl class="faq-list">
+    ${seo.faq
+      .map(
+        (item) =>
+          `<dt>${escapeHtml(item.question)}</dt>\n    <dd>${escapeHtml(item.answer)}</dd>`
+      )
+      .join('\n    ')}
+  </dl>
+</section>`
+    : '';
+
   return `
 <section class="game-info game-seo" id="game-seo-content" aria-labelledby="game-seo-title">
   <nav class="game-seo__breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Beranda</a>
-    <span aria-hidden="true">&gt;</span>
-    <span>${category}</span>
-    <span aria-hidden="true">&gt;</span>
-    <span aria-current="page">${title}</span>
+    <ol>
+      <li><a href="/">Beranda</a></li>
+      <li><a href="${escapeHtmlAttr(categoryUrl)}">${category}</a></li>
+      <li aria-current="page">${title}</li>
+    </ol>
   </nav>
 
   <h2 id="game-seo-title">Tentang ${title}</h2>
-  <p class="game-seo__category"><strong>Kategori:</strong> ${category}</p>
-  <p class="game-seo__overview">${escapeHtml(seo.overview)}</p>
+  <p class="game-seo__category"><strong>Kategori:</strong> <a href="${escapeHtmlAttr(categoryUrl)}">${category}</a></p>
+  ${answerParagraph}
+  ${descriptionParagraph}
 
   <h2>Cara Bermain ${title}</h2>
-  <p class="game-seo__how-to-play">${escapeHtml(seo.howToPlay)}</p>
+  ${controlsParagraph}
+  ${howToParagraph}
+
+  ${tipsHtml}
 
   <p class="game-seo__category-note">${escapeHtml(seo.categoryNote)}</p>
 
@@ -574,42 +696,68 @@ function buildBodySection(game, seo, { siteName, relatedGames }) {
     ${featureItems}
   </ul>
 
+  ${faqHtml}
+
   ${relatedHtml}
 
-  <p>Cari game ${category} lainnya di <a href="/">katalog game gratis ${escapeHtml(siteName)}</a>.</p>
+  <p>Cari game ${category} lainnya di <a href="${escapeHtmlAttr(categoryUrl)}">kategori ${category}</a> atau <a href="/">katalog game gratis ${escapeHtml(siteName)}</a>.</p>
 </section>`;
 }
 
-function buildRelatedGamesHtml(relatedGames, siteName) {
+function buildRelatedGamesHtml(relatedGames, siteName, currentId = '', origin = SITE_ORIGIN) {
+  const current = String(currentId ?? '');
   const links = relatedGames
-    .filter((related) => related && related.id && related.title)
+    .filter(
+      (related) =>
+        related &&
+        related.id &&
+        related.title &&
+        String(related.id) !== current
+    )
     .slice(0, RELATED_GAMES_LIMIT)
     .map((related) => {
       const href = gameCanonicalPath(related);
-      return `<li><a href="${escapeHtmlAttr(href)}">${escapeHtml(related.title)}</a> <span class="game-seo__related-category">— ${escapeHtml(related.category || 'Game')}</span></li>`;
+      const imageUrl = safeImageUrl(related.thumb, origin);
+      return `<a class="game-card game-card--compact" href="${escapeHtmlAttr(href)}">
+    <div class="game-card__thumb-wrap">
+      <img class="game-card__thumb" src="${escapeHtmlAttr(imageUrl)}" alt="Main Game ${escapeHtmlAttr(related.title)} Gratis Tanpa Install" width="512" height="384" loading="lazy" decoding="async">
+      <span class="game-card__play">\u25b6 Main</span>
+    </div>
+    <div class="game-card__body">
+      <p class="game-card__title">${escapeHtml(related.title)}</p>
+      <span class="game-card__tag">${escapeHtml(related.category || 'Game')}</span>
+    </div>
+  </a>`;
     });
 
   if (links.length === 0) {
-    return `<h2>Game Lainnya</h2>
-  <p>Belum ada game terkait di kategori ini. <a href="/">Lihat semua game gratis di ${escapeHtml(siteName)}</a>.</p>`;
+    return `<section class="related-section" aria-labelledby="related-games-title">
+  <h2 id="related-games-title">Game Serupa</h2>
+  <div class="related-grid" id="related-grid"></div>
+  <p class="status-subtitle" id="related-status" hidden>Belum ada game terkait saat ini. <a href="/">Lihat semua game gratis di ${escapeHtml(siteName)}</a>.</p>
+</section>`;
   }
 
-  return `<h2>Game Terkait</h2>
-  <ul class="game-seo__related-links">
+  return `<section class="related-section" aria-labelledby="related-games-title">
+  <h2 id="related-games-title">Game Serupa</h2>
+  <div class="related-grid" id="related-grid">
     ${links.join('\n    ')}
-  </ul>`;
+  </div>
+  <p class="status-subtitle" id="related-status" hidden></p>
+</section>`;
 }
 
 function buildHowToPlay(game, category, siteName, profile) {
-  return `Buka ${game.title} di ${siteName}, tekan tombol Play Now, lalu ${profile.controls}. ${profile.tip} Halaman game ${category} ini dimuat langsung di browser, jadi Anda bisa mulai bermain tanpa mengunduh atau memasang aplikasi.`;
+  return `Buka ${game.title} di ${siteName}, tekan tombol Main Sekarang, lalu ${profile.controls}. ${profile.tip} Halaman game ${category} ini dimuat langsung di browser, jadi Anda bisa mulai bermain tanpa mengunduh atau memasang aplikasi.`;
 }
 
-function buildCategoryNote(game, category, siteName) {
-  return `Di ${siteName}, halaman ${game.title} ini merangkum game ${category} dari sisi ringkasan, kontrol, dan fitur. Bandingkan dengan tautan game ${category} terkait di bawah untuk menemukan variasi yang paling sesuai. Setiap halaman memakai URL kanonis yang sama sehingga mudah dibagikan.`;
+function buildCategoryNote(game, category, siteName, categorySlug) {
+  const categoryPath = `/kategori/${encodeURIComponent(categorySlug || 'arcade')}/`;
+  return `Di ${siteName}, halaman ${game.title} ini merangkum game ${category} dari sisi ringkasan, kontrol, dan fitur. Jelajahi ${categoryPath} untuk melihat kumpulan game ${category} lainnya, lalu bandingkan tautan game serupa di bagian bawah halaman. Setiap halaman memakai URL kanonis yang sama sehingga mudah dibagikan.`;
 }
 
 function defaultDescription(game, category, siteName) {
-  return `${game.title} adalah game ${category} gratis yang bisa dimainkan langsung di browser. Tanpa download, tanpa instal, dan tanpa registrasi — cukup buka halaman ini dan tekan Play Now di ${siteName}.`;
+  return `${game.title} adalah game ${category} gratis yang bisa dimainkan langsung di browser. Tanpa download, tanpa instal, dan tanpa registrasi — cukup buka halaman ini dan tekan Main Sekarang di ${siteName}.`;
 }
 
 function plainText(value, maxLength = 0) {
@@ -655,6 +803,16 @@ export class SetTextContent {
 
   element(element) {
     element.setInnerContent(this.content);
+  }
+}
+
+export class SetInnerContent {
+  constructor(html) {
+    this.html = html;
+  }
+
+  element(element) {
+    element.setInnerContent(this.html, { html: true });
   }
 }
 

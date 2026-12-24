@@ -150,29 +150,29 @@ describe('js/utils.js', () => {
   });
 
   describe('buildPlayUrl', () => {
-    it('builds the canonical /game?id={id} URL', () => {
+    it('builds the canonical /game/{id}/ URL', () => {
       const url = buildPlayUrl(TEST_GAME);
-      expect(url).toBe('/game?id=game-1');
+      expect(url).toBe('/game/game-1/');
     });
 
     it('encodes the id component', () => {
       const url = buildPlayUrl({ id: 'game with spaces', title: 'Test' });
-      expect(url).toBe(`/game?id=${encodeURIComponent('game with spaces')}`);
+      expect(url).toBe(`/game/${encodeURIComponent('game with spaces')}/`);
     });
 
     it('never includes title, slug, or metadata query params', () => {
       const url = buildPlayUrl({ id: '1', title: 'Test Game!', url: 'https://x', thumb: 'x.png' });
-      expect(url).toBe('/game?id=1');
+      expect(url).toBe('/game/1/');
     });
 
     it('handles null id', () => {
       const url = buildPlayUrl({ id: null, title: 'Test' });
-      expect(url).toBe('/game?id=');
+      expect(url).toBe('/game//');
     });
 
     it('handles undefined title', () => {
       const url = buildPlayUrl({ id: '1', title: undefined });
-      expect(url).toBe('/game?id=1');
+      expect(url).toBe('/game/1/');
     });
   });
 

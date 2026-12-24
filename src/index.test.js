@@ -642,23 +642,23 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       });
     });
 
-    it('renders a valid first-party id at the canonical /game?id= URL', async () => {
-      const url = makeUrl('/game?id=local-kicau-mania');
+    it('renders a valid first-party id at the canonical /game/{id}/ URL', async () => {
+      const url = makeUrl('/game/local-kicau-mania/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Kicau Mania - Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
       expect(body).toContain(
-        '<link rel="canonical" href="https://gimboot.com/game?id=local-kicau-mania">'
+        '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
       );
-      expect(body).toContain('<meta property="og:url" content="https://gimboot.com/game?id=local-kicau-mania">');
-      // Related links must use the canonical query form.
-      expect(body).toMatch(/href="\/game\?id=local-(?!kicau-mania)[^"]+"/);
+      expect(body).toContain('<meta property="og:url" content="https://gimboot.com/game/local-kicau-mania/">');
+      // Related links must use the canonical trailing-slash form.
+      expect(body).toMatch(/href="\/game\/local-(?!kicau-mania)[^"]+\/"/);
     });
 
     it('keeps the encoded Pawzle query in its SSR play URL', async () => {
-      const url = makeUrl('/game?id=local-pawzle-maze');
+      const url = makeUrl('/game/local-pawzle-maze/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -668,7 +668,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       );
     });
 
-    it('301s every extra query param to the clean canonical URL in one hop', async () => {
+    it('301s legacy /game?id= with extra query params to the canonical URL in one hop', async () => {
       const malicious = '<script>alert(1)</script>';
       const url = makeUrl(
         `/game?id=local-kicau-mania&title=${encodeURIComponent(malicious)}&thumb=javascript:alert(1)&utm_source=x`
@@ -677,40 +677,51 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
 
       expect(res.status).toBe(301);
       const location = res.headers.get('Location');
-      expect(location).toBe('https://gimboot.com/game?id=local-kicau-mania');
+      expect(location).toBe('https://gimboot.com/game/local-kicau-mania/');
       expect(location).not.toContain('script');
       expect(location).not.toContain('utm_source');
     });
 
+    it('301s the slashless /game/{id} path to the trailing-slash canonical URL', async () => {
+      const url = makeUrl('/game/local-kicau-mania');
+      const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
+
+      expect(res.status).toBe(301);
+      expect(res.headers.get('Location')).toBe(
+        'https://gimboot.com/game/local-kicau-mania/'
+      );
+    });
+
     it('renders a valid remote id at the canonical URL', async () => {
-      const url = makeUrl('/game?id=gm-100');
+      const url = makeUrl('/game/gm-100/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Puzzle Adventure - Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Puzzle Adventure — Main Gratis di Gimboot</title>');
       expect(body).toContain(
-        '<link rel="canonical" href="https://gimboot.com/game?id=gm-100">'
+        '<link rel="canonical" href="https://gimboot.com/game/gm-100/">'
       );
     });
 
-    it('301s to / when the id is missing', async () => {
+    it('404s /game without an id instead of redirecting to a dead URL', async () => {
       const url = makeUrl('/game?title=Test');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
 
-      expect(res.status).toBe(301);
-      expect(res.headers.get('Location')).toBe('https://gimboot.com/');
+      expect(res.status).toBe(404);
+      expect(res.headers.get('Location')).toBe(null);
+      expect(res.headers.get('x-robots-tag')).toContain('noindex');
     });
 
-    it('404s for an unknown non-feed id when the catalog is available', async () => {
+    it('404s legacy /game?id= for an unknown slug', async () => {
       const url = makeUrl('/game?id=does-not-exist');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
 
       expect(res.status).toBe(404);
     });
 
-    it('410s a retired GameMonetize id with noindex and active game links', async () => {
-      const url = makeUrl('/game?id=gm-88448');
+    it('410s a retired GameMonetize id at the canonical URL with noindex and active game links', async () => {
+      const url = makeUrl('/game/gm-88448/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -718,20 +729,27 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       expect(res.headers.get('x-robots-tag')).toContain('noindex');
       expect(body).toContain('<meta name="robots" content="noindex, follow">');
       expect(body).toContain('sudah tidak tersedia');
-      expect(body).toContain('href="/game?id=local-kicau-mania"');
+      expect(body).toContain('href="/game/local-kicau-mania/"');
       expect(body).not.toContain('rel="canonical"');
     });
 
-    it('410s a retired GamePix id', async () => {
-      const url = makeUrl('/game?id=gp-89410');
+    it('410s a retired GamePix id at the canonical URL', async () => {
+      const url = makeUrl('/game/gp-89410/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
 
       expect(res.status).toBe(410);
     });
 
+    it('404s legacy /game?id= for a retired id instead of redirecting', async () => {
+      const url = makeUrl('/game?id=gm-88448');
+      const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
+
+      expect(res.status).toBe(404);
+    });
+
     it('503s when the catalog is unavailable and the id is not first-party', async () => {
       fetchSpy.mockRejectedValue(new Error('both feeds down'));
-      const url = makeUrl('/game?id=gm-100');
+      const url = makeUrl('/game/gm-100/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
 
       expect(res.status).toBe(503);
@@ -740,14 +758,14 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
 
     it('still renders a first-party id when both feeds are down', async () => {
       fetchSpy.mockRejectedValue(new Error('both feeds down'));
-      const url = makeUrl('/game?id=local-moba');
+      const url = makeUrl('/game/local-moba/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Moba DOTA - Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Moba DOTA — Main Gratis di Gimboot</title>');
       expect(body).toContain(
-        '<link rel="canonical" href="https://gimboot.com/game?id=local-moba">'
+        '<link rel="canonical" href="https://gimboot.com/game/local-moba/">'
       );
     });
   });
@@ -763,20 +781,20 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       expect(canonicalUrlForStaticPage(makeUrl('/?q=search'))).toBe('https://gimboot.com/');
     });
 
-    it('maps first-party game shells to their canonical /game?id= page', () => {
+    it('maps first-party game shells to their canonical /game/{id}/ page', () => {
       expect(canonicalUrlForStaticPage(makeUrl('/games/solitaire/index.html'))).toBe(
-        'https://gimboot.com/game?id=local-solitaire'
+        'https://gimboot.com/game/local-solitaire/'
       );
       expect(canonicalUrlForStaticPage(makeUrl('/games/moba/'))).toBe(
-        'https://gimboot.com/game?id=local-moba'
+        'https://gimboot.com/game/local-moba/'
       );
       expect(
         canonicalUrlForStaticPage(
           makeUrl('/games/pawzle-maze/index.html?embed=1&parentOrigin=https%3A%2F%2Fgimboot.com')
         )
-      ).toBe('https://gimboot.com/game?id=local-pawzle-maze');
+      ).toBe('https://gimboot.com/game/local-pawzle-maze/');
       expect(canonicalUrlForStaticPage(makeUrl('/games/ayo-kopdes/'))).toBe(
-        'https://gimboot.com/game?id=local-ayo-kopdes'
+        'https://gimboot.com/game/local-ayo-kopdes/'
       );
     });
 
@@ -927,7 +945,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         return makeErrorResponse(404);
       });
 
-      const url = makeUrl('/game?id=gm-play-xss1');
+      const url = makeUrl('/game/gm-play-xss1/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -953,7 +971,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         return makeErrorResponse(404);
       });
 
-      const url = makeUrl('/game?id=gm-play-xss2');
+      const url = makeUrl('/game/gm-play-xss2/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -981,7 +999,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         return makeErrorResponse(404);
       });
 
-      const url = makeUrl('/game?id=gm-play-xss3');
+      const url = makeUrl('/game/gm-play-xss3/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -1002,7 +1020,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         return makeErrorResponse(404);
       });
 
-      const url = makeUrl('/game?id=unknown-game-id');
+      const url = makeUrl('/game/unknown-game-id/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -1014,28 +1032,28 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
     it('503s for an unknown ID when the catalog is unavailable', async () => {
       fetchSpy.mockRejectedValue(new Error('both feeds down'));
 
-      const url = makeUrl('/game?id=unknown-game-id');
+      const url = makeUrl('/game/unknown-game-id/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
 
       expect(res.status).toBe(503);
     });
 
-    it('renders a complete, unique SSR page for the canonical /game?id= URL', async () => {
-      const url = makeUrl('/game?id=local-kicau-mania');
+    it('renders a complete, unique SSR page for the canonical /game/{id}/ URL', async () => {
+      const url = makeUrl('/game/local-kicau-mania/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
       expect(res.status).toBe(200);
-      expect(body).toContain('<title>Kicau Mania - Main Gratis di Gimboot</title>');
+      expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
       expect(body).toContain(
-        '<link rel="canonical" href="https://gimboot.com/game?id=local-kicau-mania">'
+        '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
       );
       expect(body).toContain('<meta name="robots" content="index, follow, max-image-preview:large">');
       expect(body).toContain('Tentang Kicau Mania');
       expect(body).toContain('Cara Bermain Kicau Mania');
       expect(body).toContain('"@type":"VideoGame"');
       expect(body).toContain('"name":"Kicau Mania"');
-      expect(body).toContain('href="/game?id=local-ayo-kopdes"');
+      expect(body).toContain('href="/game/local-ayo-kopdes/"');
       expect(body).not.toContain('noindex, follow');
       expect(body).not.toContain('stale description');
 
@@ -1057,8 +1075,8 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       });
 
       for (const [path, title] of [
-        ['/game?id=local-kicau-mania', 'Kicau Mania'],
-        ['/game?id=gm-100', 'Puzzle Adventure'],
+        ['/game/local-kicau-mania/', 'Kicau Mania'],
+        ['/game/gm-100/', 'Puzzle Adventure'],
       ]) {
         const url = makeUrl(path);
         const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
@@ -1083,7 +1101,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         const words = paragraphText.split(' ').filter(Boolean);
 
         expect(words.length).toBeGreaterThanOrEqual(150);
-        expect(words.length).toBeLessThanOrEqual(250);
+        expect(words.length).toBeLessThanOrEqual(450);
         expect(section).toContain('<strong>Kategori:</strong>');
         expect(section).toContain('game-seo__how-to-play');
         expect(section).toContain('game-seo__category-note');
@@ -1091,7 +1109,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
     });
 
     it('emits VideoGame JSON-LD whose url matches the canonical', async () => {
-      const url = makeUrl('/game?id=local-kicau-mania');
+      const url = makeUrl('/game/local-kicau-mania/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -1101,24 +1119,24 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       expect(jsonLd).toBeTruthy();
       const data = JSON.parse(jsonLd);
       expect(data['@type']).toBe('VideoGame');
-      expect(data.url).toBe('https://gimboot.com/game?id=local-kicau-mania');
+      expect(data.url).toBe('https://gimboot.com/game/local-kicau-mania/');
       expect(body).toContain(
         `<link rel="canonical" href="${data.url}">`
       );
     });
 
-    it('links only to canonical /game?id= URLs from the SSR body', async () => {
-      const url = makeUrl('/game?id=local-kicau-mania');
+    it('links only to canonical /game/{id}/ URLs from the SSR body', async () => {
+      const url = makeUrl('/game/local-kicau-mania/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
       const hrefs = [...body.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(
         (match) => match[1]
       );
-      const gameHrefs = hrefs.filter((href) => href.includes('game'));
+      const gameHrefs = hrefs.filter((href) => href.startsWith('/game/'));
 
       expect(gameHrefs.length).toBeGreaterThanOrEqual(4);
       for (const href of gameHrefs) {
-        expect(href).toMatch(/^\/game\?id=[^&]+$/);
+        expect(href).toMatch(/^\/game\/[^/]+\/$/);
       }
       expect(body).not.toContain('/play/');
       expect(body).not.toContain('game.html');
@@ -1142,7 +1160,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         return makeErrorResponse(404);
       });
 
-      const url = makeUrl('/game?id=gm-desc-1');
+      const url = makeUrl('/game/gm-desc-1/');
       const res = await handleGameRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
       const body = await res.text();
 
@@ -1157,13 +1175,13 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
   // -----------------------------------------------------------------------
 
   describe('handlePlayRoute', () => {
-    it('301s the old /play/{id}/{slug} URL to /game?id={id}', async () => {
+    it('301s the old /play/{id}/{slug} URL to /game/{id}/', async () => {
       const url = makeUrl('/play/local-kicau-mania/kicau-mania');
       const res = await handlePlayRoute(new Request(url.toString()), url, createMockEnv(), createMockCtx());
 
       expect(res.status).toBe(301);
       expect(res.headers.get('Location')).toBe(
-        'https://gimboot.com/game?id=local-kicau-mania'
+        'https://gimboot.com/game/local-kicau-mania/'
       );
       // Legacy path redirects must not depend on the catalog/feed.
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -1175,7 +1193,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
 
       expect(res.status).toBe(301);
       expect(res.headers.get('Location')).toBe(
-        'https://gimboot.com/game?id=local-ayo-kopdes'
+        'https://gimboot.com/game/local-ayo-kopdes/'
       );
     });
 
@@ -1189,7 +1207,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
       );
       expect(trailingRes.status).toBe(301);
       expect(trailingRes.headers.get('Location')).toBe(
-        'https://gimboot.com/game?id=local-kicau-mania'
+        'https://gimboot.com/game/local-kicau-mania/'
       );
 
       const withQuery = makeUrl('/play/gm-100/puzzle-adventure?utm_source=newsletter');
@@ -1200,7 +1218,7 @@ describe('Output Encoding — Share/Play/Game Routes', () => {
         createMockCtx()
       );
       expect(queryRes.status).toBe(301);
-      expect(queryRes.headers.get('Location')).toBe('https://gimboot.com/game?id=gm-100');
+      expect(queryRes.headers.get('Location')).toBe('https://gimboot.com/game/gm-100/');
     });
 
     it('301s /play without a game id back to the catalog', async () => {
@@ -1325,11 +1343,11 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     expect(res.headers.get('Location')).toBe('https://gimboot.com/');
   });
 
-  it('301s /game.html?id=local-... directly to /game?id= in one hop', async () => {
+  it('301s /game.html?id=local-... directly to /game/{id}/ in one hop', async () => {
     const res = await fetchThroughWorker('/game.html?id=local-kicau-mania&title=Kicau%20Mania');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-kicau-mania'
+      'https://gimboot.com/game/local-kicau-mania/'
     );
   });
 
@@ -1349,20 +1367,23 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     const res = await fetchThroughWorker('/game?id=local-kicau-mania&title=Test');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-kicau-mania'
+      'https://gimboot.com/game/local-kicau-mania/'
     );
   });
 
-  it('301s /game?id=remote-...&<extra> to /game?id={id}', async () => {
+  it('301s /game?id=gm-...&<extra> to /game/{id}/', async () => {
     const res = await fetchThroughWorker('/game?id=gm-100&title=Ignored');
     expect(res.status).toBe(301);
-    expect(res.headers.get('Location')).toBe('https://gimboot.com/game?id=gm-100');
+    expect(res.headers.get('Location')).toBe('https://gimboot.com/game/gm-100/');
   });
 
-  it('301s /game without an id back to the catalog', async () => {
+  it('404s /game without an id instead of redirecting', async () => {
     const res = await fetchThroughWorker('/game');
-    expect(res.status).toBe(301);
-    expect(res.headers.get('Location')).toBe('https://gimboot.com/');
+    const body = await res.text();
+    expect(res.status).toBe(404);
+    expect(res.headers.get('Location')).toBe(null);
+    expect(res.headers.get('x-robots-tag')).toContain('noindex');
+    expect(body).toContain('<html lang="id">');
   });
 
   it('301s /play and /play/ without an id back to the catalog', async () => {
@@ -1378,53 +1399,52 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     expect(res.status).toBe(404);
   });
 
-  it('410s /game with a retired third-party id and links to active games', async () => {
-    const res = await fetchThroughWorker('/game?id=gm-88448');
+  it('410s a retired third-party id at /game/{id}/ and links to active games', async () => {
+    const res = await fetchThroughWorker('/game/gm-88448/');
     const body = await res.text();
 
     expect(res.status).toBe(410);
     expect(res.headers.get('x-robots-tag')).toContain('noindex');
     expect(body).toContain('<meta name="robots" content="noindex, follow">');
-    expect(body).toContain('href="/game?id=local-kicau-mania"');
+    expect(body).toContain('href="/game/local-kicau-mania/"');
     expect(body).not.toContain('rel="canonical"');
   });
 
-  it('410s gm-92906 when it is absent from the active feed instead of serving the generic shell', async () => {
-    const res = await fetchThroughWorker('/game?id=gm-92906');
+  it('410s gm-92906 at /game/{id}/ when it is absent from the active feed instead of serving the generic shell', async () => {
+    const res = await fetchThroughWorker('/game/gm-92906/');
     const body = await res.text();
 
     expect(res.status).toBe(410);
     expect(res.headers.get('x-robots-tag')).toContain('noindex');
     expect(body).toContain('<meta name="robots" content="noindex, follow">');
-    expect(body).toContain('href="/game?id=local-kicau-mania"');
+    expect(body).toContain('href="/game/local-kicau-mania/"');
     expect(body).not.toContain('id="game-title"');
     expect(body).not.toContain('rel="canonical"');
   });
 
   it('renders a Beranda > category > game breadcrumb and category-specific controls', async () => {
-    const arcade = await fetchThroughWorker('/game?id=local-kicau-mania');
+    const arcade = await fetchThroughWorker('/game/local-kicau-mania/');
     const arcadeBody = await arcade.text();
 
     expect(arcadeBody).toContain('class="game-seo__breadcrumb"');
     expect(arcadeBody).toContain('>Beranda</a>');
-    expect(arcadeBody).toContain('&gt;');
-    expect(arcadeBody).toContain('<span>Arcade</span>');
-    expect(arcadeBody).toContain('<span aria-current="page">Kicau Mania</span>');
-    expect(arcadeBody).toContain('gunakan tombol arah, WASD, mouse, atau layar sentuh');
+    expect(arcadeBody).toContain('<a href="/kategori/arcade/">Arcade</a>');
+    expect(arcadeBody).toContain('<li aria-current="page">Kicau Mania</li>');
+    expect(arcadeBody).toContain('Ketuk layar atau klik area permainan');
 
-    const puzzle = await fetchThroughWorker('/game?id=gm-100');
+    const puzzle = await fetchThroughWorker('/game/gm-100/');
     const puzzleBody = await puzzle.text();
     expect(puzzleBody).toContain('klik atau ketuk objek');
 
-    const racing = await fetchThroughWorker('/game?id=gm-200');
+    const racing = await fetchThroughWorker('/game/gm-200/');
     const racingBody = await racing.text();
 
     expect(racingBody).toContain('mengemudi, mengerem, dan menikung');
     expect(racingBody).not.toContain('klik atau ketuk objek');
-    expect(racingBody).toContain('<span aria-current="page">Racing &amp; Fury</span>');
+    expect(racingBody).toContain('<li aria-current="page">Racing &amp; Fury</li>');
   });
 
-  it('renders 4–6 same-category internal links when the category has enough games', async () => {
+  it('renders exactly 6 same-category internal links without a self-link', async () => {
     const items = Array.from({ length: 7 }, (_, index) => {
       const id = 101 + index;
       return `<item>
@@ -1448,37 +1468,37 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
       return makeErrorResponse(404);
     });
 
-    const res = await fetchThroughWorker('/game?id=gm-101');
+    const res = await fetchThroughWorker('/game/gm-101/');
     const body = await res.text();
-    const relatedBlock = body.match(
-      /<ul class="game-seo__related-links">([\s\S]*?)<\/ul>/
-    )?.[1];
+    const relatedSection = body.match(
+      /<section class="related-section"[\s\S]*?<\/section>/
+    )?.[0];
 
     expect(res.status).toBe(200);
-    expect(relatedBlock).toBeTruthy();
-    const hrefs = [...relatedBlock.matchAll(/href="([^"]+)"/g)].map(
+    expect(relatedSection).toBeTruthy();
+    const hrefs = [...relatedSection.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(
       (match) => match[1]
     );
-    expect(hrefs.length).toBeGreaterThanOrEqual(4);
-    expect(hrefs.length).toBeLessThanOrEqual(6);
-    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs.length).toBe(6);
+    expect(new Set(hrefs).size).toBe(6);
+    expect(hrefs).not.toContain('/game/gm-101/');
     for (const href of hrefs) {
-      expect(href).toMatch(/^\/game\?id=gm-10[2-8]$/);
+      expect(href).toMatch(/^\/game\/gm-10[2-8]\/$/);
     }
-    expect(relatedBlock).not.toContain('— Racing');
-    expect(relatedBlock).not.toContain('— Arcade');
+    expect(relatedSection).not.toContain('— Racing');
+    expect(relatedSection).not.toContain('— Arcade');
   });
 
   it('keeps canonical and og:url identical and free of extra query params', async () => {
-    const res = await fetchThroughWorker('/game?id=gm-100');
+    const res = await fetchThroughWorker('/game/gm-100/');
     const body = await res.text();
 
     expect(res.status).toBe(200);
     expect(body).toContain(
-      '<link rel="canonical" href="https://gimboot.com/game?id=gm-100">'
+      '<link rel="canonical" href="https://gimboot.com/game/gm-100/">'
     );
     expect(body).toContain(
-      '<meta property="og:url" content="https://gimboot.com/game?id=gm-100">'
+      '<meta property="og:url" content="https://gimboot.com/game/gm-100/">'
     );
     expect(body).not.toMatch(/canonical" href="[^"]*&/);
     expect(body).not.toMatch(/og:url" content="[^"]*&/);
@@ -1486,87 +1506,89 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     expect((body.match(/property="og:url"/g) || []).length).toBe(1);
   });
 
-  it('treats /game/ with the same single-hop contract as /game', async () => {
+  it('treats /game/ as a legacy query route and 404s when the id is missing', async () => {
     const valid = await fetchThroughWorker('/game/?id=local-kicau-mania');
     expect(valid.status).toBe(301);
     expect(valid.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-kicau-mania'
+      'https://gimboot.com/game/local-kicau-mania/'
     );
 
     const missing = await fetchThroughWorker('/game/');
-    expect(missing.status).toBe(301);
-    expect(missing.headers.get('Location')).toBe('https://gimboot.com/');
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('Location')).toBe(null);
   });
 
-  it('301s /play/{id} (no slug) to the canonical /game?id= URL', async () => {
+  it('301s /play/{id} (no slug) to the canonical /game/{id}/ URL', async () => {
     const res = await fetchThroughWorker('/play/local-kicau-mania');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-kicau-mania'
+      'https://gimboot.com/game/local-kicau-mania/'
     );
   });
 
-  it('301s a wrong or stale /play slug to the canonical /game?id= URL', async () => {
+  it('301s a wrong or stale /play slug to the canonical /game/{id}/ URL', async () => {
     const res = await fetchThroughWorker('/play/local-ayo-kopdes/ayo-kopdes');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-ayo-kopdes'
+      'https://gimboot.com/game/local-ayo-kopdes/'
     );
   });
 
-  it('301s /play/{id}/{slug}/ to the canonical /game?id= URL', async () => {
+  it('301s /play/{id}/{slug}/ to the canonical /game/{id}/ URL', async () => {
     const res = await fetchThroughWorker('/play/local-kicau-mania/kicau-mania/');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-kicau-mania'
+      'https://gimboot.com/game/local-kicau-mania/'
     );
   });
 
-  it('301s /play/{id}/{slug}?utm=... to the canonical /game?id= URL', async () => {
+  it('301s /play/{id}/{slug}?utm=... to the canonical /game/{id}/ URL', async () => {
     const res = await fetchThroughWorker('/play/local-kicau-mania/kicau-mania?utm_source=x');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=local-kicau-mania'
+      'https://gimboot.com/game/local-kicau-mania/'
     );
   });
 
-  it('renders the canonical /game?id= page with SSR title, canonical, robots, and JSON-LD', async () => {
-    const res = await fetchThroughWorker('/game?id=local-kicau-mania');
+  it('renders the canonical /game/{id}/ page with SSR title, canonical, robots, and JSON-LD', async () => {
+    const res = await fetchThroughWorker('/game/local-kicau-mania/');
     const body = await res.text();
 
     expect(res.status).toBe(200);
-    expect(body).toContain('<title>Kicau Mania - Main Gratis di Gimboot</title>');
+    expect(body).toContain('<title>Kicau Mania — Main Gratis di Gimboot</title>');
     expect(body).toContain(
-      '<link rel="canonical" href="https://gimboot.com/game?id=local-kicau-mania">'
+      '<link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">'
     );
     expect(body).toContain('<meta name="robots" content="index, follow, max-image-preview:large">');
     expect(body).toContain('Tentang Kicau Mania');
     expect(body).toContain('"@type":"VideoGame"');
-    expect(body).toContain('href="/game?id=local-ayo-kopdes"');
+    expect(body).toContain('href="/game/local-ayo-kopdes/"');
     expect(body).not.toContain('noindex, follow');
     expect((body.match(/rel="canonical"/g) || []).length).toBe(1);
   });
 
-  it('301s /play/unknown-game-id/slug to /game?id= (which then 404s)', async () => {
+  it('301s /play/unknown-game-id/slug to /game/{id}/ (which then 404s)', async () => {
     const res = await fetchThroughWorker('/play/unknown-game-id/some-slug');
     expect(res.status).toBe(301);
     expect(res.headers.get('Location')).toBe(
-      'https://gimboot.com/game?id=unknown-game-id'
+      'https://gimboot.com/game/unknown-game-id/'
     );
 
-    const target = await fetchThroughWorker('/game?id=unknown-game-id');
+    const target = await fetchThroughWorker('/game/unknown-game-id/');
     expect(target.status).toBe(404);
     expect(target.headers.get('x-robots-tag')).toContain('noindex');
   });
 
-  it('emits only root + /game?id= URLs in the sitemap', async () => {
+  it('emits root + /kategori/ + /game/{id}/ URLs in the sitemap without ?id=', async () => {
     const res = await fetchThroughWorker('/sitemap.xml');
     const body = await res.text();
 
     expect(res.status).toBe(200);
     expect(body).toContain('<loc>https://gimboot.com/</loc>');
-    expect(body).toContain('<loc>https://gimboot.com/game?id=local-kicau-mania</loc>');
-    expect(body).toContain('<loc>https://gimboot.com/game?id=gm-100</loc>');
+    expect(body).toContain('<loc>https://gimboot.com/kategori/arcade/</loc>');
+    expect(body).toContain('<loc>https://gimboot.com/game/local-kicau-mania/</loc>');
+    expect(body).toContain('<loc>https://gimboot.com/game/gm-100/</loc>');
+    expect(body).not.toContain('?id=');
     expect(body).not.toContain('/play/');
     expect(body).not.toContain('game.html');
     expect(body).not.toContain('gm-92906');
@@ -1581,7 +1603,12 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
 
     expect(locs.length).toBeGreaterThan(1);
     for (const loc of locs) {
-      expect(loc === 'https://gimboot.com/' || loc.startsWith('https://gimboot.com/game?id=')).toBe(true);
+      expect(
+        loc === 'https://gimboot.com/' ||
+          loc.startsWith('https://gimboot.com/game/') ||
+          loc.startsWith('https://gimboot.com/kategori/')
+      ).toBe(true);
+      expect(loc).not.toContain('?id=');
       const path = loc.replace('https://gimboot.com', '') || '/';
       const check = await fetchThroughWorker(path);
       expect(check.status).toBe(200);
@@ -1615,11 +1642,11 @@ describe('Clean URL redirects, 404s, and server-side canonical (Task #032 + SEO 
     expect((body.match(/rel="canonical"/g) || []).length).toBe(1);
   });
 
-  it('injects the /game?id= canonical for a first-party game shell', async () => {
+  it('injects the /game/{id}/ canonical for a first-party game shell', async () => {
     const res = await fetchThroughWorker('/games/solitaire/index.html');
     const body = await res.text();
     expect(body).toContain(
-      '<link rel="canonical" href="https://gimboot.com/game?id=local-solitaire">'
+      '<link rel="canonical" href="https://gimboot.com/game/local-solitaire/">'
     );
   });
 
@@ -1850,7 +1877,7 @@ describe('Security headers hardening', () => {
 
   it('marks all HTML documents CORP same-origin and keeps COEP off non-emulator pages', async () => {
     mockFeeds();
-    for (const path of ['/', '/game?id=local-kejar-koruptor', '/game?id=gm-100']) {
+    for (const path of ['/', '/game/local-kejar-koruptor/', '/game/gm-100/']) {
       const res = await fetchWorker(path);
       expect(res.status).toBe(200);
       expect(res.headers.get('cross-origin-resource-policy')).toBe('same-origin');
@@ -1867,7 +1894,7 @@ describe('Security headers hardening', () => {
     expect(gameShell.headers.get('x-frame-options')).toBe('SAMEORIGIN');
     expect(gameShell.headers.get('cross-origin-resource-policy')).toBe('same-origin');
 
-    const gamePage = await fetchWorker('/game?id=local-kejar-koruptor');
+    const gamePage = await fetchWorker('/game/local-kejar-koruptor/');
     expect(gamePage.headers.get('x-frame-options')).toBe('DENY');
 
     const gameAsset = await fetchWorker(
@@ -1951,7 +1978,7 @@ describe('Security headers hardening', () => {
 
     const routes = [
       ['/', createMockEnv()],
-      ['/game?id=local-kejar-koruptor', createMockEnv()],
+      ['/game/local-kejar-koruptor/', createMockEnv()],
       ['/api/games?num=4', createMockEnv()],
       ['/halaman-tidak-ada', notFoundEnv],
     ];

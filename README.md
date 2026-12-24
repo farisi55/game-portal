@@ -12,14 +12,15 @@ The game catalog is a live server-side merge of three sources:
 
 ## Status
 
-Live in production at **https://gimboot.com** (Cloudflare Worker `games`, custom domain). The planned roadmap is complete, including foundation hardening (tests, linting, security headers, rate limiting, health endpoint, load testing), SEO fixes from Google Search Console feedback, and the Emulator Browser feature. Subsequent ad-hoc changes are recorded in `changelog.md`; remaining ideas are listed under [Roadmap](#roadmap).
+Live in production at **https://gimboot.com** (Cloudflare Worker `games`, custom domain). The planned roadmap is complete, including foundation hardening (tests, linting, security headers, rate limiting, health endpoint, load testing), SEO fixes from Google Search Console feedback, the Emulator Browser feature, and the Task #045 SEO/AEO build (canonical `/game/{id}/` URLs, SSR homepage, six category landing pages, editorial game content, `/llms.txt`, and updated structured data). Subsequent ad-hoc changes are recorded in `changelog.md`; remaining ideas are listed under [Roadmap](#roadmap).
 
 ## Features
 
 - **Aggregated catalog** — hundreds of games from GameMonetize + GamePix, merged server-side with the seven first-party titles and cached at the edge (~30 min); `/api/games` supports `page`/`limit` pagination, `/api/search` does hybrid server-side search
-- **Programmatic SEO** — every game gets a real, crawlable `/game?id={id}` URL with a server-injected title, meta description, Open Graph/Twitter tags, and canonical link (stream-transformed via Cloudflare's HTMLRewriter — no hand-written pages)
-- **Canonical URL hygiene** — legacy `/play/{id}/{slug}` and `/game.html?id=X` 301 straight to `/game?id={id}` in a single hop; HTTP→HTTPS and `/index.html` normalization are also single-hop; `/sitemap.xml` emits only canonical HTTPS URLs (fixed per Google Search Console)
-- **Dynamic sitemap** — `/sitemap.xml` lists every game's canonical `/game?id={id}` URL, generated live from the merged catalog and pointed to by `robots.txt`
+- **SEO & AI Search (AEO)** — server-rendered homepage (~50 game cards, six categories, “Tentang Gimboot”, JSON-LD `WebSite` + `Organization`), canonical `/game/{id}/` pages with `VideoGame` + `BreadcrumbList` JSON-LD, six `/kategori/{slug}/` landing pages with `CollectionPage` + `ItemList` + `BreadcrumbList`, and `/llms.txt` for AI answer engines. No `FAQPage`/`HowTo` JSON-LD
+- **Programmatic SEO** — every game gets a real, crawlable `/game/{id}/` URL with a server-injected title, meta description, Open Graph/Twitter tags, and canonical link (stream-transformed via Cloudflare's HTMLRewriter — no hand-written pages)
+- **Canonical URL hygiene** — legacy `/game?id={id}` (only when the slug exists in the catalog), `/play/{id}/{slug}`, and `/game.html?id=X` 301 straight to `/game/{id}/` in a single hop; `/game/{id}` without a trailing slash also 301s; missing/unknown `?id=` and unknown slugs are real 404s; HTTP→HTTPS and `/index.html` normalization are also single-hop
+- **Dynamic sitemap** — `/sitemap.xml` lists the homepage, the six category pages, and every game's canonical `/game/{id}/` URL, generated live from the merged catalog and pointed to by `robots.txt` and `/llms.txt` (never `?id=` URLs)
 - **Emulator Browser** — self-hosted [EmulatorJS](https://github.com/EmulatorJS/emulatorjs) v4.2.3 at `/emulator`, supporting all 35 systems (NES through PS1/PSP), with ROM & BIOS 100% client-side (see below)
 - **PWA** — installable to the home screen (manifest + service worker), with an offline app shell and stale-while-revalidate caching
 - **Viral sharing** — confetti + Web Share API when a player beats their high score, clipboard-copy fallback, and an OG-tagged `/share/{id}` page for the link itself
@@ -29,17 +30,23 @@ Live in production at **https://gimboot.com** (Cloudflare Worker `games`, custom
 
 ```
 Browser
-  ├─ GET /                          → index.html   (catalog: grid, search, category tabs)
+  ├─ GET /                          → src/index.js → index.html  (SSR grid ~50 games, 6 categories, about block, JSON-LD WebSite+Organization, then progressive enhancement search/tabs)
   ├─ GET /emulator                  → emulator/index.html  (EmulatorJS shell, 35 systems)
-  ├─ GET /game?id={id}             → src/index.js  (server-rendered SEO player page; canonical)
-  ├─ GET /play/{id}/{slug}         → 301 → /game?id={id}  (legacy, one hop)
-  ├─ GET /game.html?id={id}        → 301 → /game?id={id}  (legacy, one hop)
-  ├─ GET /game or /play (no id)    → 301 → /  (catalog; never a thin shell)
-  ├─ GET /game?id={unknown}        → 404 (branded, noindex); retired gm-/gp- id → 410 Gone
+  ├─ GET /kategori/{slug}/         → src/index.js  (SSR category landing page: answer-first, editorial 300+ words, game grid, JSON-LD CollectionPage+ItemList+BreadcrumbList)
+  ├─ GET /game/{id}/               → src/index.js  (SSR SEO player page; canonical trailing-slash URL)
+  ├─ GET /game?id={valid}          → 301 → /game/{id}/  (legacy, one hop, catalog-verified)
+  ├─ GET /game?id={unknown|empty}  → 404 (branded, noindex; never redirects to a dead URL)
+  ├─ GET /game/{id}                → 301 → /game/{id}/  (missing trailing slash)
+  ├─ GET /play/{id}/{slug}         → 301 → /game/{id}/  (legacy, one hop)
+  ├─ GET /game.html?id={id}        → 301 → /game/{id}/  (legacy, one hop)
+  ├─ GET /play (no id)             → 301 → /  (catalog; never a thin shell)
+  ├─ GET /game (no id)             → 404 (no canonical destination)
+  ├─ GET /kategori/{slug}          → 301 → /kategori/{slug}/; /kategori (no slug) → 301 → /
+  ├─ GET /llms.txt                 → src/index.js  (Markdown discovery file for AI answer engines; text/plain)
   ├─ GET /share/{id}               → src/index.js  (OG-tagged share page for a specific score)
   ├─ GET /api/games, /api/search, /api/health
   │                                 → src/index.js  (Cloudflare Worker, rate-limited)
-  ├─ GET /sitemap.xml              → src/index.js  (every /game?id= URL, for crawlers)
+  ├─ GET /sitemap.xml              → src/index.js  (home + 6 categories + every /game/{id}/ URL, for crawlers)
   │                                       │
   │                                       ├─ fetch → gamemonetize.com/feed.php  (parsed from RSS/XML)
   │                                       ├─ fetch → feeds.gamepix.com/v2/json  (already JSON)
@@ -52,23 +59,25 @@ Browser
   └─ <iframe src="/emulator/runtime.html">              (emulator runtime, postMessage handshake)
 ```
 
-Every response — static or dynamic — passes through the Worker first (`run_worker_first = ["/*"]` in `wrangler.toml`), so one nonce-based Content-Security-Policy can be applied consistently to everything. The one scoped exception: `/emulator/*` paths get a path-specific CSP relaxation plus COOP/COEP headers (needed for `SharedArrayBuffer`), because EmulatorJS requires `blob:` and `unsafe-eval` — catalog/game pages keep the strict policy. Every response also receives the shared hardening headers from the Worker (`X-Content-Type-Options: nosniff`, `X-Permitted-Cross-Domain-Policies: none`, `Referrer-Policy`, `Permissions-Policy`, selective CORP, and COOP) — including 404/error and cached responses. The static `_headers` file is kept only as a fallback for the rare case the Worker doesn't run.
+Every response — static or dynamic — passes through the Worker first (`run_worker_first = ["/*"]` in `wrangler.toml`), so one nonce-based Content-Security-Policy can be applied consistently to everything. The one scoped exception: `/emulator/*` paths get a path-specific CSP relaxation plus COOP/COEP headers (needed for `SharedArrayBuffer`), because EmulatorJS requires `blob:` and `unsafe-eval` — catalog/game/category/error pages keep the strict policy (`script-src-attr 'none'`, `style-src 'self'`, `style-src-attr 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `connect-src 'self'`). Non-HTML responses such as `/llms.txt`, `/api/*`, and assets get the non-script CSP (`script-src 'none'`). Every response also receives the shared hardening headers from the Worker (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `X-Permitted-Cross-Domain-Policies: none`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, selective CORP, and COOP) — including 404/410/503, redirect, category, `/llms.txt`, API, and cached responses. The static `_headers` file is kept only as a fallback for the rare case the Worker doesn't run; HSTS is edge-managed and not changed in code.
 
-## Programmatic SEO: `/game?id={id}`
+## SEO & AI Search (AEO)
 
-Every game gets its own real, crawlable URL — e.g. `gimboot.com/game?id=gp-O6650` — without hand-writing a single page. `{id}` is the only parameter; metadata (`title`, `url`, `thumb`, `category`, `w`, `h`) is never accepted from the query string.
+**Homepage (`/`)** is server-rendered by the Worker before the response leaves the edge: `index.html` is augmented with `HTMLRewriter` to include the Indonesian title/description, `<link rel="canonical" href="https://gimboot.com/">`, full Open Graph/Twitter tags (`og:locale: id_ID`, `og:image: /icon-512.png`), one `<h1>`, a visible 164-word “Tentang Gimboot” block, links to all six categories, a server-rendered grid of ~50 games (the seven first-party `local-*` titles first) as plain `<a href="/game/{id}/">` cards with explicit thumbnail `width`/`height` (LCP image eager, the rest `loading="lazy" decoding="async"`), and JSON-LD `WebSite` + `Organization` with a per-request CSP nonce. Search, filters, and tabs in `js/catalog.js` remain progressive enhancement; no inline `style=` or `onclick=` is emitted.
 
-`src/index.js` resolves the id server-side, fetches the existing (noindex) `game.html` shell through the asset binding, then transforms it in place with Cloudflare's native **HTMLRewriter** (a streaming HTML parser, not string splicing) before the response reaches a browser or crawler: `<title>`, `<meta name="description">`, Open Graph/Twitter Card tags, a single absolute `<link rel="canonical">`, JSON-LD `VideoGame`, visible Indonesian “About / How to play / Features” copy, and links to related `/game?id={id}` pages are all generated per game. The visible copy is deliberately not one shared template: `functions/game.js` selects one of eight category profiles so the description angle, controls, tips, and feature bullets differ by genre, adds a `Beranda > {Category} > {Game}` breadcrumb, and renders 4–6 internal links that prioritise games in the same category. A small set of escaped `meta` tags also carries the resolved game data so `js/player.js` can load the right game without another lookup.
+**Category pages (`/kategori/{slug}/`)** exist for six editorial categories: `game-indonesia`, `arcade`, `puzzle`, `kartu`, `balap`, and `multiplayer` (`tanpa-iklan` is intentionally not a category and returns 404). Each page is fully server-rendered with a unique title/description, self canonical, complete OG tags, answer-first paragraph (40–60 words), 300+ word editorial intro, SSR grid of every game in that category (local membership via `localIds` plus feed category matches), cross-navigation between categories, and JSON-LD `CollectionPage` + `ItemList` + `BreadcrumbList`. `/kategori/{slug}` without a slash 301s to the canonical trailing-slash URL; `"/kategori"` redirects to `/`.
 
-`/play/{id}/{slug}` and `/game.html?id={id}` are **legacy URLs only**. The Worker issues exactly one 301 to the canonical `/game?id={id}` URL; any extra query parameter on `/game` is stripped by the same single 301. `/game` and `/play` without an `id` 301 to `/` instead of rendering a thin shell. Unknown IDs are real 404s, retired third-party IDs (`gm-*`/`gp-*` no longer in the feed) return **410 Gone** with `noindex, follow` and links to active games, and a feed outage returns 503 so a valid game is never deindexed. There is deliberately no redirect chain.
+**Game pages (`/game/{id}/`)** use the catalog id as the slug (`local-*`, `gm-*`, `gp-*`). `src/index.js` resolves the id server-side, fetches the noindex `game.html` shell, and `functions/game.js` transforms it with **HTMLRewriter** (a streaming HTML parser, not string splicing): unique Indonesian `<title>`/meta description, Open Graph/Twitter, one absolute canonical, `VideoGame` JSON-LD (name, description, genre, url, image, applicationCategory, operatingSystem, gamePlatform, `inLanguage: "id"`, datePublished, isAccessibleForFree, publisher Organization, allowlisted embedUrl) plus `BreadcrumbList`, a semantic `<ol>` breadcrumb, answer-first paragraph, original description/tips, visible FAQ as `<dl>`, and exactly six server-rendered “Game Serupa” links (same-category first, never self-linking). `FAQPage`/`HowTo` JSON-LD are intentionally **not** emitted. Editorial content lives in `src/data/seo-content.js`: all seven first-party games have hand-written answer-first/description/tips/FAQ copy, and ten GamePix titles have editorial overrides; other feed games use category-profile fallbacks. JSON-LD is escaped (`<`, `>`, `&`, U+2028, U+2029).
 
-`js/utils.js`'s `buildPlayUrl()` generates the canonical form client-side, and `games/shared/ui-share.js` uses the same `https://gimboot.com/game?id={id}` form for score shares.
+Legacy URL handling is single-hop and catalog-aware. `/game?id={id}` redirects with one absolute 301 to `https://gimboot.com/game/{id}/` only when the slug is valid and found in the catalog; a missing/empty/unknown id returns a real branded **404** (`noindex, follow`, full security headers) instead of redirecting to a dead page. `/game/{id}` without a trailing slash and `/play/{id}/{slug}` / `/game.html?id={id}` (valid slug form) also 301 straight to `/game/{id}/`. `/game` and `/game/` without an id are 404s; `/play` and `/play/` without an id still 301 to `/`. Unknown `/game/{id}/` slugs are 404s, retired third-party ids (`gm-*`/`gp-*` absent from the feed) return **410 Gone** with `noindex, follow` and links to active games, and a feed outage returns 503 + `Retry-After` so a valid game is never deindexed.
 
-`/sitemap.xml` lists the homepage plus every current game's canonical `/game?id={id}` URL — no `/play` URLs, no `.html` URLs, and no extra parameters — generated live from the same merged catalog window used to resolve `/game`, and filtered to entries with a valid `id`, `title`, and playable `url` so every published loc resolves to a 200 page. Worth submitting to Google Search Console / Bing Webmaster Tools so pages get discovered without waiting on the client-rendered grid to be crawled.
+`js/utils.js`'s `buildPlayUrl()` generates `/game/{id}/` client-side, and `games/shared/ui-share.js` uses `https://gimboot.com/game/{id}/` for score shares. `/blog` and `/pricing` remain 404.
 
-One thing to know if you touch routing: every asset reference in `index.html`, `game.html`, `js/config.js`, and `js/pwa.js`'s service-worker registration uses a root-relative path (`/css/style.css`) rather than a relative one, so the same markup works identically on the root and on game URLs (including legacy paths at different depths).
+**Discovery files:** `/sitemap.xml` lists the homepage, all six category pages, and every current game's canonical `/game/{id}/` URL — no `?id=`, no `/play` URLs, no `.html` URLs — generated live from the same merged catalog window used to resolve game pages and filtered to entries that resolve to 200. `/llms.txt` serves a concise `text/plain; charset=utf-8` Markdown summary (site summary, home link, six categories, seven first-party games with canonical URLs, sitemap link) through the same security-header pipeline with the non-script CSP (`script-src 'none'`).
 
-Canonicalization is enforced single-hop (a past Google Search Console finding — no redirect chains): HTTP→HTTPS, `/index.html`→`/`, and legacy `/play/{id}/{slug}`/`/game.html?id=X`→`/game?id={id}` each produce exactly one 301, and `/sitemap.xml` emits only canonical HTTPS URLs.
+One thing to know if you touch routing: every asset reference in `index.html`, `game.html`, `js/config.js`, and `js/pwa.js`'s service-worker registration uses a root-relative path (`/css/style.css`) rather than a relative one, so the same markup works identically on the root and on nested game/category URLs.
+
+Canonicalization is enforced single-hop (a past Google Search Console finding — no redirect chains): HTTP→HTTPS, `/index.html`→`/`, legacy game URLs→`/game/{id}/`, and missing-trailing-slash category URLs→`/kategori/{slug}/` each produce exactly one 301; `/sitemap.xml` emits only canonical HTTPS URLs.
 
 ## Emulator Browser: `/emulator`
 
@@ -127,17 +136,18 @@ run_worker_first = ["/*"]
 
 ```
 gimboot/
-├── index.html                   Catalog landing page — grid, search, category tabs
-├── game.html                    Noindex shell template for /game?id=; direct legacy requests 301/410 via the Worker
-├── 404.html                     Branded noindex 404 document (served by the Worker, no canonical injected)
-├── _redirects                   Static-hosting fallback only (`/index.html` → `/`); the Worker owns all other redirects
+├── index.html                   Catalog landing page — SSR grid/categories/about injected by the Worker; client JS is progressive enhancement
+├── game.html                    Noindex shell template for /game/{id}/; all SEO content is injected SSR by functions/game.js; legacy game URLs 301 via the Worker
+├── 404.html                     Branded Indonesian noindex 404 document (served by the Worker, no canonical injected)
+├── _redirects                   Static-hosting fallback only (`/index.html` → `/`); the Worker owns all game/category/legacy redirects (never add `/game*` rules here)
 ├── manifest.json                PWA manifest — name "Gimboot", pixel icons
-├── sw.js                        Service worker — offline app shell + stale-while-revalidate
+├── sw.js                        Service worker — offline app shell + stale-while-revalidate (cache gimboot-portal-v9)
 ├── favicon.svg                  Official favicon — wired into index.html/game.html
-├── icon-192.png / icon-512.png  Raster icons for home-screen install (incl. maskable)
+├── icon-192.png / icon-512.png  Raster icons for home-screen install (incl. maskable); icon-512.png is the default OG image
 ├── ads.txt                      GameMonetize / GamePix ad-network verification
 ├── robots.txt                   Allows public pages, disallows /vendor/, points crawlers at /sitemap.xml
-├── _headers                     Fallback security headers (the Worker applies the real CSP and hardening headers per-response)
+├── sitemap.xml                  Static fallback sitemap (home + 6 categories + 7 local game URLs in canonical form)
+├── _headers                     Fallback security headers (the Worker applies the real nonce CSP and hardening headers per-response)
 ├── .gitignore                   Excludes local secrets (.env*, .dev.vars*) and AI-tool folders
 ├── .assetsignore                Excludes src/, functions/, tests, backups, env files, and repo metadata from static-asset serving
 ├── wrangler.toml                Worker + static-assets + [previews] config
@@ -171,10 +181,14 @@ gimboot/
 │   └── style.css
 ├── vendor/emulatorjs/             Self-hosted EmulatorJS v4.2.3 + cores (~102 MB)
 ├── src/
-│   ├── index.js                   Worker — all routes, security headers, rate limiting, redirects
-│   └── index.test.js              Worker unit tests (routes, escaping, redirects, handlers)
+│   ├── index.js                   Worker — all routes (home SSR, game, kategori, llms.txt, sitemap, API), security headers, rate limiting, redirects
+│   ├── seo-pages.js               SSR builders for homepage head/grid, category pages + JSON-LD, category nav, /llms.txt, canonical helpers
+│   ├── data/
+│   │   └── seo-content.js         Editorial SEO source: 6 categories, 7 local game contents, 10 syndicated overrides, helpers
+│   ├── index.test.js              Worker unit tests (routes, escaping, redirects, handlers)
+│   └── seo.test.js                SEO/AEO integration tests (SSR home, redirects, game/category pages, llms.txt, sitemap, security headers)
 ├── functions/
-│   └── game.js                    HTMLRewriter SEO renderer + canonical helpers (bundled into the Worker)
+│   └── game.js                    HTMLRewriter SEO renderer for /game/{id}/ (JSON-LD, breadcrumb, FAQ, related) + canonical/escaping helpers (bundled into the Worker)
 ├── e2e/                           Playwright flows (catalog→game, emulator upload flow)
 ├── loadtest/                      k6 suites (smoke, capacity, cache-cold herd) + RESULTS.md
 └── docs/                          api.yaml (OpenAPI 3.1), deployment-runbook.md, manual-qa-checklist.md
@@ -187,11 +201,11 @@ Per-game high scores live inside each `games/{slug}/game.js`, not in `js/state.j
 No secrets are currently required; `.gitignore` already excludes `.env`, `*.pem`, `*.key`, `*.p12`, and `secrets/` — add any future secret (e.g. a GameMonetize site ID) as a Cloudflare environment variable, never to source.
 
 - **Turning on GameMonetize monetization** — paste your real snippet from the GameMonetize dashboard into `ads.txt`, replacing the placeholder line, then redeploy. GameMonetize checks `https://<your-domain>/ads.txt` at the root.
-- **SEO title/description template** — `buildGameSeo()` in `functions/game.js` (title, meta description, visible “About / How to play / Features” copy, JSON-LD).
+- **SEO title/description & editorial content** — site/category/game source copy lives in `src/data/seo-content.js` (`CATEGORIES`, `LOCAL_GAME_CONTENT`, `SYNDICATED_GAME_OVERRIDES`); `functions/game.js` renders game meta/JSON-LD and `src/seo-pages.js` renders homepage/category/`llms.txt` markup. `SITE_SOCIAL_URLS` is intentionally empty (no `Organization.sameAs` until an official profile exists).
 - **GameMonetize catalog size** — `js/config.js` → `DEFAULT_GAME_COUNT` (server-side clamp: `MAX_GAME_COUNT` = 200).
 - **GamePix page size / site ID** — `GAMEPIX_PAGINATION` / `GAMEPIX_DEFAULT_SID` at the top of `src/index.js`. Worth double-checking against your GamePix dashboard — `ads.txt` currently has two different GamePix property IDs in its comments.
 - **Ad script loading** — `js/ad-loader.js` wraps external ad scripts with a 3s timeout so they can never block game rendering; swap `DEFAULT_TIMEOUT_MS` there if needed.
-- **Adding another first-party game** — drop it under `games/<name>/`, then add an entry to **both** `LOCAL_GAMES` in `js/config.js` (client) and `LOCAL_GAMES` in `src/index.js` (server — needed for its `/game?id=`, `/share/`, and sitemap entries to work). The two lists are intentionally duplicated rather than shared, since the Worker and the browser's ES modules don't go through a build step together — keep them in sync by hand.
+- **Adding another first-party game** — drop it under `games/<name>/`, then add an entry to **both** `LOCAL_GAMES` in `js/config.js` (client) and `LOCAL_GAMES` in `src/index.js` (server — needed for its `/game/{id}/`, `/share/`, `/kategori/`, `/llms.txt`, and sitemap entries), add its editorial content to `src/data/seo-content.js` (`LOCAL_GAME_CONTENT` + category `localIds`), and keep the category/description fields in sync. The two `LOCAL_GAMES` lists are intentionally duplicated rather than shared, since the Worker and the browser's ES modules don't go through a build step together — keep them in sync by hand.
 - **Emulator ROM size caps** — per-system map in `emulator/emulator-ui.js` + `emulator/runtime.html` (default 128 MB; PS1 999 MB; PSP 2 GB).
 - **Colors & typography** — CSS custom properties at the top of `css/style.css`.
 
@@ -213,18 +227,20 @@ Pawzle Maze is a first-party, static HTML5 maze puzzle hosted in `games/pawzle-m
 
 ## Security notes
 
-- **Embed allowlist** — `isAllowedEmbedUrl()` in `js/utils.js` only allows (a) absolute `https://` URLs on the GameMonetize/GamePix allowlist, or (b) a same-origin path under `/games/`.
-- **Output escaping** — every value injected into `/share/:id` and the server-rendered `/game?id={id}` HTML/meta output is escaped (`escapeHtmlAttr`/`escapeJsonLd` in `functions/game.js`) before it reaches the response. `HTMLRewriter` attribute values are escaped explicitly because `setAttribute()` does not entity-encode them in workerd — covered by unit tests (`changelog.md` Task #010).
-- **CSP** — nonce + `strict-dynamic`, no `unsafe-inline`/`unsafe-eval` on catalog/game pages. The only relaxation is path-scoped to `/emulator/*` (`blob:`, `unsafe-eval`, CDN version check) plus COOP/COEP for `SharedArrayBuffer` — required by EmulatorJS.
+- **Embed/image allowlist** — `isAllowedEmbedUrl()` in `js/utils.js` and the helpers in `functions/game.js` only allow (a) absolute `https://` URLs on the exact GameMonetize/GamePix allowlist (`html5.gamemonetize.co`, `play.gamepix.com` for embeds; `img.gamemonetize.com`, `img.gamepix.com` for images), or (b) a same-origin path under `/games/`. SSR `VideoGame.embedUrl`/`image` and external links use the same `https:` allowlist.
+- **Output escaping** — every value injected into `/`, `/share/:id`, `/game/{id}/`, `/kategori/{slug}/`, and `/llms.txt` is escaped (`escapeHtmlAttr`/`escapeHtml`/`escapeJsonLd` in `functions/game.js` + `src/seo-pages.js`) before it reaches the response; JSON-LD additionally escapes `<`, `>`, `&`, U+2028, and U+2029. `HTMLRewriter` attribute values are escaped explicitly because `setAttribute()` does not entity-encode them in workerd — covered by unit tests (`src/index.test.js`, `src/seo.test.js`).
+- **CSP** — per-request nonce + `strict-dynamic`, `script-src-attr 'none'`, `style-src 'self'`/`style-src-elem 'self'`/`style-src-attr 'none'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'self'`, `form-action 'self'`, `connect-src 'self'`, and `upgrade-insecure-requests` on catalog/game/category/error pages; the nonce in the header is injected into every `<script>` in the HTML body. Non-HTML responses (`/llms.txt`, `/api/*`, assets) get `script-src 'none'`. The only relaxation is path-scoped to `/emulator/*` (`blob:`, `unsafe-eval`, `'unsafe-inline'` style attrs, CDN version check) plus COOP/COEP for `SharedArrayBuffer` — required by EmulatorJS; there is no global COEP.
 - **Rate limiting** — in-Worker, 100 requests/minute/IP on the API routes (`src/index.js`, `RATE_LIMIT_MAX`).
-- **CORS** — `/api/games` and `/api/search` return `Access-Control-Allow-Origin: *`. This is an intentional, accepted policy for these two endpoints since they're public, read-only, and carry no sensitive or authenticated data — the project's CORS policy was revised to allow this rather than narrowing the header. Wildcard CORS should still be avoided on any future endpoint that requires authentication or writes state.
+- **CORS** — `/api/games`, `/api/search`, and `/api/health` return `Access-Control-Allow-Origin: *` with `Cross-Origin-Resource-Policy: cross-origin` (and `/llms.txt` is CORP `cross-origin` without ACAO). This is an intentional, accepted policy for these public, read-only endpoints that carry no sensitive or authenticated data. Wildcard CORS should still be avoided on any future endpoint that requires authentication or writes state.
+- **Security headers on every response** — `X-Frame-Options: DENY` (only frameable first-party documents use `SAMEORIGIN`), `X-Content-Type-Options: nosniff`, `X-Permitted-Cross-Domain-Policies: none`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, COOP `same-origin-allow-popups`, and selective CORP (`same-origin` HTML, `cross-origin` non-HTML) apply to redirects, 404/410/503, categories, `/llms.txt`, and APIs too. HSTS stays edge-managed and is not modified in code. See `docs/api.yaml` for the full contract.
+- **No third-party ad script in the shell** — `AD_SCRIPT_URL` is empty; third-party ads only come from GameMonetize/GamePix embeds, while first-party titles are labeled `No Ads`/“Tanpa Iklan”. `robots.txt` disallows `/vendor/`.
 - **Security scanning** — periodic external scans (pentest-tools.com) with a documented per-item disposition policy; latest scan: 0 critical/high/medium, 2 accepted low (platform fingerprint). See `knowledge.md` §8.
 - **Dependencies** — all npm dependencies are dev-only; production ships zero npm code. `npm audit --audit-level=high` is part of the build gate.
 - **Secrets** — `.gitignore` excludes `.env`, `*.pem`, `*.key`, `*.p12`, and `secrets/`; add any future secret as a Cloudflare environment variable, never to source.
 
 ## Testing
 
-- **Unit** — Vitest (`npm test`): Worker routes, redirects, category-specific SSR, and escaping in `src/index.test.js`, plus `js/` suites for utils, state, catalog, and the ad loader (**211 tests**, including SSR/canonical/JSON-LD coverage for `/game?id=`, category-specific SSR copy of 150–250 words, 4–6 same-category related links, 301s from `/game` and `/play` without an id, the `/play` → `/game` redirect, the 410/404 retirement contract, and a sitemap check that every loc resolves 200 with well-formed XML).
+- **Unit** — Vitest (`npm test`): Worker routes, redirects, SSR, and escaping in `src/index.test.js`; SEO/AEO contract tests in `src/seo.test.js` (13 tests: home SSR + JSON-LD + nonce sync, 301 `/game?id=`/`/game/{id}`/`/kategori/{slug}`, 404 slug palsu, full game page with `VideoGame`+`BreadcrumbList` and 6 related links, category pages with `CollectionPage`+`ItemList`+`BreadcrumbList` and `local-mobil-mbg` in `arcade`, `/llms.txt`, sitemap canonical-only, security headers everywhere); plus `js/` suites for utils, state, catalog, static HTML, and the ad loader (**281 tests across 7 files**).
 - **E2E** — Playwright (`npm run test:e2e`): catalog→game flow (`e2e/full-flow.test.js`) and the emulator upload flow (`e2e/emulator-flow.test.js`).
 - **Load** — k6 suites under `loadtest/` (smoke, 1,000-VU capacity, cache-cold herd); latest results in `loadtest/RESULTS.md`.
 - **Gates** — `npm run build` = lint + unit tests + high/critical CVE scan; a Husky pre-commit hook enforces checks locally. Manual QA for the Canvas games uses `docs/manual-qa-checklist.md`.

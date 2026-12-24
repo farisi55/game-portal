@@ -39,15 +39,14 @@ export function slugify(text) {
 }
 
 /**
- * Builds the one canonical game URL: /game?id={id}.
+ * Builds the one canonical game URL: /game/{id}/.
  *
- * The id is the only lookup key the Worker reads. There is no slug, no
- * `.html` suffix, and no metadata in the query string — that keeps every
- * share/canonical link on exactly one indexable URL form and avoids the
- * redirect/duplicate patterns reported in Search Console.
+ * The catalog id is used as the slug. There is no query string, no `.html`
+ * suffix, and no metadata in the URL — that keeps every share/canonical link
+ * on exactly one indexable URL form and avoids redirect/duplicate patterns.
  */
 export function buildPlayUrl(game) {
-  return `/game?id=${encodeURIComponent(game.id ?? '')}`;
+  return `/game/${encodeURIComponent(game.id ?? '')}/`;
 }
 
 /**

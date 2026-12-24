@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="UTF-8">
 <!-- Static canonical: never rely on client-side JavaScript for this tag.
-     The Worker also replaces this with the same absolute URL at the edge,
-     so the emitted document contains exactly one canonical. -->
+     The Worker renders the homepage head (canonical, OG, Twitter, JSON-LD)
+     from the same source of truth, so the final document has exactly one. -->
 <link rel="canonical" href="https://gimboot.com/" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gimboot — No Install, Just Play, Have Fun</title>
-<meta name="description" content="Gimboot: hundreds of free browser games, ready in a tap. No install, just play, have fun — racing, action, puzzle, and arcade classics, updated automatically.">
+<title>Gimboot — Main Game Online Gratis Tanpa Install di Browser</title>
+<meta name="description" content="Gimboot adalah portal game online gratis berbahasa Indonesia. Mainkan game HTML5 dan game lokal pilihan langsung di browser tanpa install atau daftar akun.">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -21,30 +22,19 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gimboot">
+<meta property="og:locale" content="id_ID">
 <meta property="og:url" content="https://gimboot.com/">
-<meta property="og:title" content="Gimboot — No Install, Just Play, Have Fun">
-<meta property="og:description" content="Hundreds of free browser games, ready in a tap. No install, just play, have fun.">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Gimboot — No Install, Just Play, Have Fun">
-<meta name="twitter:description" content="Hundreds of free browser games, ready in a tap. No install, just play, have fun.">
+<meta property="og:title" content="Gimboot — Main Game Online Gratis Tanpa Install di Browser">
+<meta property="og:description" content="Gimboot adalah portal game online gratis berbahasa Indonesia. Mainkan game HTML5 dan game lokal pilihan langsung di browser tanpa install atau daftar akun.">
+<meta property="og:image" content="https://gimboot.com/icon-512.png">
+<meta property="og:image:alt" content="Gimboot — Main Game Online Gratis Tanpa Install di Browser">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gimboot — Main Game Online Gratis Tanpa Install di Browser">
+<meta name="twitter:description" content="Gimboot adalah portal game online gratis berbahasa Indonesia. Mainkan game HTML5 dan game lokal pilihan langsung di browser tanpa install atau daftar akun.">
+<meta name="twitter:image" content="https://gimboot.com/icon-512.png">
+<meta name="twitter:image:alt" content="Gimboot — Main Game Online Gratis Tanpa Install di Browser">
 
 <link rel="stylesheet" href="/css/style.css">
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  "name": "Gimboot",
-  "alternateName": "Gimboot Games",
-  "url": "https://gimboot.com/",
-  "description": "Hundreds of free browser games, ready in a tap. No install, just play, have fun — racing, action, puzzle, and arcade classics, updated automatically.",
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": "https://gimboot.com/?q={search_term_string}",
-    "query-input": "required name=search_term_string"
-  }
-}
-</script>
 </head>
 <body>
 
@@ -55,7 +45,7 @@
       <img src="/icon-192.png" alt="" class="brand-icon" width="64" height="64">
       <span class="brand-text">
         <span class="wordmark">GIMBOOT</span>
-        <span class="tagline">No Install, Just Play, Have Fun</span>
+        <span class="tagline">Tanpa Install, Langsung Main, Seru!</span>
       </span>
     </a>
     <div class="search-wrap">
@@ -63,26 +53,48 @@
         <circle cx="11" cy="11" r="7"/>
         <path d="m21 21-4.3-4.3"/>
       </svg>
-      <input id="search-input" class="search-input" type="search" placeholder="Search games…" aria-label="Search games">
+      <input id="search-input" class="search-input" type="search" placeholder="Cari game…" aria-label="Cari game">
     </div>
   </div>
-  <nav class="tab-bar" id="tab-bar" role="tablist" aria-label="Browse games"></nav>
+  <nav class="tab-bar" id="tab-bar" role="tablist" aria-label="Jelajahi game"></nav>
 </header>
 
 <main>
+  <section class="home-hero" aria-labelledby="home-title">
+    <h1 id="home-title">Gimboot — Game Online Gratis Tanpa Install</h1>
+    <p>Main game HTML5 dan game lokal Indonesia langsung di browser. Gratis, tanpa install, tanpa daftar akun.</p>
+  </section>
+
+  <nav class="category-nav" aria-label="Kategori game">
+    <h2 class="category-nav__title">Kategori Game</h2>
+    <ul class="category-nav__list">
+      <li><a href="/kategori/game-indonesia/">Game Indonesia</a></li>
+      <li><a href="/kategori/arcade/">Arcade</a></li>
+      <li><a href="/kategori/puzzle/">Puzzle</a></li>
+      <li><a href="/kategori/kartu/">Kartu</a></li>
+      <li><a href="/kategori/balap/">Balap</a></li>
+      <li><a href="/kategori/multiplayer/">Multiplayer</a></li>
+    </ul>
+  </nav>
+
   <div class="catalog-meta catalog-meta--row">
-    <span><span id="game-count">0</span> games loaded</span>
-    <span id="high-score" class="high-score-pill">High Score: 0</span>
+    <span><span id="game-count">0</span> game tersedia</span>
+    <span id="high-score" class="high-score-pill">Skor Tertinggi: 0</span>
   </div>
   <div class="game-grid" id="game-grid"></div>
   <div class="status-block" id="grid-status" hidden></div>
   <div class="load-more-wrap" id="load-more-wrap" hidden>
-    <button type="button" class="btn btn--primary btn--load-more" id="btn-load-more">Load More</button>
+    <button type="button" class="btn btn--primary btn--load-more" id="btn-load-more">Muat Lebih Banyak</button>
   </div>
+
+  <section class="home-about" aria-labelledby="about-gimboot-title">
+    <h2 id="about-gimboot-title">Tentang Gimboot</h2>
+    <p>Gimboot adalah portal game online gratis berbahasa Indonesia yang menghadirkan ratusan game HTML5 dan tujuh game lokal eksklusif yang bisa dimainkan langsung di browser. Tidak perlu mengunduh aplikasi, memasang program, atau mendaftar akun: cukup buka halaman game, tekan tombol main, dan permainan akan dimuat di dalam browser. Koleksi kami mencakup game arcade, puzzle, kartu, balap, multiplayer, hingga game Indonesia buatan tim Gimboot seperti Kicau Mania, Ayo ke Kopdes, Mobil MBG, Kejar Koruptor, Solitaire, Moba DOTA, dan Pawzle Maze. Setiap halaman game menyajikan ringkasan cara bermain, daftar kontrol yang akurat, tips singkat, dan pertanyaan umum agar pemain baru cepat memahami tujuan permainan. Katalog game pihak ketiga diperbarui otomatis dari penyedia HTML5 tepercaya, sedangkan tujuh game lokal dirawat langsung oleh Gimboot dan tidak memuat iklan pihak ketiga di dalam permainannya. Semua game dapat dimainkan di ponsel, tablet, maupun desktop modern tanpa biaya, dan skor terbaik disimpan di perangkat Anda. Gunakan pencarian dan filter kategori di halaman ini untuk menemukan permainan yang sesuai dengan waktu luang Anda.</p>
+  </section>
 </main>
 
 <footer class="site-footer">
-  <p>Gimboot — no install, just play, have fun. &copy; 2026 Powered by <a href="https://hazanacorp.farisi55.workers.dev/" target="_blank" rel="noopener">Hazana Corp</a> . Catalog refreshes automatically.</p>
+  <p>Gimboot — main game online gratis tanpa install. &copy; 2026 Powered by <a href="https://hazanacorp.farisi55.workers.dev/" target="_blank" rel="noopener">Hazana Corp</a>.</p>
 </footer>
 
 <script type="module" src="/js/catalog.js"></script>

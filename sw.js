@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gimboot-portal-v8';
+const CACHE_NAME = 'gimboot-portal-v9';
 // Only real, stable documents/assets belong here. `/game` is intentionally
 // absent: it is server-rendered per game and can return 404/410 depending on
 // the id, so precaching it would poison the shell with an error page.

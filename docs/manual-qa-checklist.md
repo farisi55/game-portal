@@ -92,11 +92,13 @@ The following gate-required fixes were applied to `src/index.js`, `eslint.config
 
 `e2e/full-flow.test.js` (5 tests):
 
-1. **Full player journey** — catalog card links directly to canonical `/game?id={id}` (no redirect hop) → SSR title/canonical/robots/OG/JSON-LD and visible SEO copy are present → Play Now → lazy iframe → deterministic new record via the game's classic-script globals → ViralShare modal (confetti + score) → score bridged to the PWA global high-score (`arcade-high-score-v1`) → Share button copies the canonical deep link → close. Asserts zero `console.error`/`pageerror` across every frame.
+> **Catatan migrasi Task #045 (2026-12-23):** URL game kanonik berubah dari `/game?id={id}` menjadi `/game/{id}/` (trailing slash). Ekspektasi di bawah sudah diselaraskan; `/game?id={id}` yang valid kini 301 absolut ke `/game/{id}/`, sedangkan `/game?id={slug-palsu}` dan `/game` tanpa id adalah 404 nyata.
+
+1. **Full player journey** — catalog card links directly to canonical `/game/{id}/` (no redirect hop) → SSR title/canonical/robots/OG/JSON-LD and visible SEO copy are present → Play Now → lazy iframe → deterministic new record via the game's classic-script globals → ViralShare modal (confetti + score) → score bridged to the PWA global high-score (`arcade-high-score-v1`) → Share button copies the canonical deep link → close. Asserts zero `console.error`/`pageerror` across every frame.
 2. **Share/SEO surface** — `GET /share/local-kicau-mania` serves `og:title`/`og:image` carrying the real game name and thumb.
-3. **Canonical game route** — `GET /game?id=local-kicau-mania` (maxRedirects: 0) returns 200 with exactly one canonical `https://gimboot.com/game?id=local-kicau-mania` and visible SEO copy.
-4. **Legacy redirect** — `GET /play/local-kicau-mania/kicau-mania?utm_source=e2e` (maxRedirects: 0) returns exactly one 301 to `/game?id=local-kicau-mania`.
-5. **Legacy shell hygiene** — `GET /game` and `GET /play` (no id) 301 to `/`; unknown ids are real 404s with `X-Robots-Tag: noindex`; `GET /game.html` (no id) 301s to `/`; `GET /game.html?id=local-kicau-mania` 301s straight to `/game?id=local-kicau-mania` with the query dropped, and following it resolves to a single 200 page; retired `gm-88448` returns 410 with `noindex` and links to active games.
+3. **Canonical game route** — `GET /game/local-kicau-mania/` returns 200 with exactly one canonical `https://gimboot.com/game/local-kicau-mania/` and visible SEO copy (JSON-LD `VideoGame` + `BreadcrumbList`, FAQ visible, “Game Serupa” 6 tautan tanpa self-link). `GET /game?id=local-kicau-mania` (maxRedirects: 0) returns 301 `https://gimboot.com/game/local-kicau-mania/`.
+4. **Legacy redirect** — `GET /play/local-kicau-mania/kicau-mania?utm_source=e2e` (maxRedirects: 0) returns exactly one 301 to `/game/local-kicau-mania/`.
+5. **Legacy shell hygiene** — `GET /game` (no id) is a real 404 with `X-Robots-Tag: noindex`; `GET /play` (no id) 301s to `/`; unknown slugs/ids are real 404s with `X-Robots-Tag: noindex`; `GET /game.html` (no id) 301s to `/`; `GET /game.html?id=local-kicau-mania` 301s straight to `/game/local-kicau-mania/` with the query dropped, and following it resolves to a single 200 page; retired `gm-88448` returns 410 with `noindex` and links to active games.
 
 ### Determinism strategy
 
@@ -110,4 +112,59 @@ The following gate-required fixes were applied to `src/index.js`, `eslint.config
 - `vitest.e2e.config.js` — separate Vitest config; `npm test` / the pre-commit hook never run it.
 - `src/index.js` — `isLoopbackHost()` added; the http→https 301 now skips loopback hosts.
 - `src/index.test.js` — 6 unit tests for `isLoopbackHost`.
-- `games/shared/ui-share.js` — share text targets the canonical `https://gimboot.com/game?id={id}` form; inline `<style>` fallback removed (blocked by the strict CSP, only produced console errors).
+- `games/shared/ui-share.js` — share text targets the canonical `https://gimboot.com/game/{id}/` form (Task #045; sebelumnya `https://gimboot.com/game?id={id}`); inline `<style>` fallback removed (blocked by the strict CSP, only produced console errors).
+
+---
+
+## Task #045 — SEO & AI Search (AEO) — Manual Post-Deploy Checklist
+
+- **Execution:** manual setelah deploy ke `https://gimboot.com` (belum dijalankan; otomatis tercakup smoke lokal 769 PASS / 0 FAIL).
+- **Scope:** URL kanonik game, redirect legacy, 6 halaman kategori, `/llms.txt`, sitemap, 404 nyata, header keamanan/CSP, structured data, dan indexing GSC.
+- **Guardrail uji:** jangan commit/push/deploy dari agent; jangan melonggarkan header keamanan/CSP; jangan tambah `sandbox` berisi `allow-scripts` + `allow-same-origin` pada iframe game/emulator (Task #044).
+
+### 1. Homepage (`/`)
+- [ ] `GET https://gimboot.com/` → 200, `Content-Type: text/html; charset=utf-8`.
+- [ ] View Source: `<html lang="id">`, title `Gimboot — Main Game Online Gratis Tanpa Install di Browser`, meta description Indonesia natural, tepat satu `<h1>` (`Gimboot — Game Online Gratis Tanpa Install`), canonical `https://gimboot.com/`, `og:locale` `id_ID`, `og:image` `/icon-512.png`, `og:title`/`og:description`/`og:url`, `twitter:card`.
+- [ ] Blok “Tentang Gimboot” terlihat (~150–200 kata), 6 link kategori (`game-indonesia`, `arcade`, `puzzle`, `kartu`, `balap`, `multiplayer`) ada di HTML SSR.
+- [ ] Grid SSR ~50 kartu `<a href="/game/<slug>/">`; 7 `local-*` di urutan atas; thumbnail punya `width`/`height`; LCP image eager, sisanya `loading="lazy"` + `decoding="async"`; **0** atribut `style=` dan `onclick=`/`on*` di HTML SSR.
+- [ ] JSON-LD valid: `WebSite` + `Organization`, `sameAs` kosong (tidak ada URL karangan), tidak ada `FAQPage`/`HowTo`.
+- [ ] Dua request berurutan: nonce CSP di header `Content-Security-Policy` berbeda dan cocok dengan seluruh `<script nonce="...">` di body.
+
+### 2. Redirect kanonik & 404 nyata
+- [ ] `curl -sI "https://gimboot.com/game?id=<slug-valid>"` → 301 absolut satu hop ke `https://gimboot.com/game/<slug>/` (uji salah satu `local-*` dan satu `gp-*`/`gm-*` aktif).
+- [ ] `curl -sI "https://gimboot.com/game/<slug-valid>"` (tanpa slash) → 301 ke `https://gimboot.com/game/<slug-valid>/`.
+- [ ] `curl -sI "https://gimboot.com/kategori/arcade"` → 301 ke `https://gimboot.com/kategori/arcade/`.
+- [ ] `curl -sI "https://gimboot.com/game?id=slug-palsu"` → **404** (bukan 301/302), body `lang="id"`, `X-Robots-Tag: noindex, follow`, tanpa canonical, header keamanan utuh.
+- [ ] `GET /game/slug-palsu/` → 404 nyata; `GET /kategori/tidak-ada/` → 404 nyata; `GET /kategori/tanpa-iklan/` → 404; `/blog` dan `/pricing` → 404.
+- [ ] `/game` dan `/game/` tanpa id → 404; `/play` tanpa id → 301 `/`; `/kategori` → 301 `/`.
+
+### 3. Halaman game (`/game/<slug>/`)
+- [ ] 200 untuk 7 game lokal (`local-kicau-mania`, `local-ayo-kopdes`, `local-kejar-koruptor`, `local-mobil-mbg`, `local-solitaire`, `local-moba`, `local-pawzle-maze`) dan sample game feed aktif.
+- [ ] Meta title/description unik, canonical self absolut, OG/Twitter lengkap, `og:url` = canonical.
+- [ ] JSON-LD `VideoGame` lengkap (name, description, genre, url, image, applicationCategory, operatingSystem, gamePlatform, inLanguage `id`, datePublished, isAccessibleForFree, publisher Organization, embedUrl allowlist) + `BreadcrumbList`; **tidak ada** `FAQPage`/`HowTo`.
+- [ ] Breadcrumb `<ol>` semantik, answer-first 40–60 kata (lokal), deskripsi original 100–150+ kata (lokal) atau ringkasan 50–100 kata untuk 10 override GamePix (`gp-737HCH`, `gp-401685`, `gp-AON121`, `gp-7DO9L8`, `gp-6312AO`, `gp-O1H119`, `gp-A97NE0`, `gp-EE5DCF`, `gp-J8L81M`, `gp-T223SW`), tips, FAQ terlihat (4 item via `<dl>`).
+- [ ] “Game Serupa” tepat 6 tautan `/game/<slug>/` SSR, tanpa self-link, kategori sama diprioritaskan.
+- [ ] Play Now tetap memuat iframe dengan benar (game lokal & embed), tanpa peringatan sandbox baru; tidak ada CSP violation di console.
+- [ ] Game retired `gm-`/`gp-` → 410 `noindex, follow`; feed outage → 503 + `Retry-After`.
+
+### 4. Halaman kategori (`/kategori/<slug>/`)
+- [ ] 6 slug 200: meta unik, canonical self, OG lengkap, satu `<h1>`, answer-first 40–60 kata, intro editorial 300+ kata, grid SSR seluruh game kategori, navigasi silang ke kategori lain.
+- [ ] `local-mobil-mbg` muncul di `arcade` dan `balap`; 7 game lokal di `game-indonesia`; `local-solitaire` di `kartu`; `local-moba` di `multiplayer`; `local-pawzle-maze` di `puzzle`.
+- [ ] JSON-LD `CollectionPage` + `ItemList` + `BreadcrumbList` valid (Rich Results Test / validator.schema.org).
+
+### 5. Discovery files & API
+- [ ] `curl -sI https://gimboot.com/llms.txt` → 200, `Content-Type: text/plain; charset=utf-8`, security header standar + CSP non-script (`script-src 'none'`), CORP `cross-origin`; isi memuat ringkasan situs, link home, 6 kategori, 7 game lokal URL `/game/<slug>/`, link sitemap.
+- [ ] `https://gimboot.com/sitemap.xml` → 200 XML well-formed, memuat root + 6 kategori + semua game aktif `/game/<slug>/`, **0** URL `?id=`, **0** `/play`, **0** ID retired; sample 20 loc semua 200.
+- [ ] `GET /api/games` dan `GET /api/health` tanpa regresi: 200 JSON, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`.
+
+### 6. Header keamanan & CSP (semua respons)
+- [ ] Periksa `/`, `/game/<slug>/`, `/kategori/arcade/`, `/llms.txt`, `/api/games`, `/api/health`, 301 redirect, 404 slug palsu, 410, 503 (jika bisa disimulasikan): semua membawa `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `X-Permitted-Cross-Domain-Policies: none`, CORP sesuai tipe (`same-origin` HTML, `cross-origin` `/api/games` + `/api/health` + `/llms.txt`).
+- [ ] CSP HTML: nonce dinamis + `'strict-dynamic'`, `script-src-attr 'none'`, `style-src 'self'`, `style-src-elem 'self'`, `style-src-attr 'none'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'self'`, `form-action 'self'`, `connect-src 'self'`, `upgrade-insecure-requests`, allowlist `img.gamemonetize.com`, `img.gamepix.com`, `html5.gamemonetize.co`, `play.gamepix.com`.
+- [ ] Tidak ada COEP global (hanya `/emulator*`); HSTS edge tidak berubah; ACAO `*` `/api/games` + `/api/health` tetap.
+
+### 7. Google Search Console / Rich Results (pasca-deploy, 2–4 minggu)
+- [ ] Submit ulang `https://gimboot.com/sitemap.xml` di GSC & Bing Webmaster Tools; pastikan status "Success" dan jumlah URL bertambah (root + 6 kategori + game aktif).
+- [ ] URL Inspection: `/`, satu `/kategori/<slug>/`, satu `/game/<slug>/` → "URL is on Google" / minta indexing; `/game?id=<slug-valid>` → dikenali sebagai redirect; `/game?id=slug-palsu` → 404.
+- [ ] Rich Results Test / Schema Markup Validator: `VideoGame`, `BreadcrumbList`, `CollectionPage`, `ItemList`, `WebSite`, `Organization` tanpa error; pastikan tidak ada `FAQPage`/`HowTo` yang tidak disengaja.
+- [ ] Pantau "Page indexing" 2–4 minggu: pastikan varian `?id=` lama teralihkan ke `/game/<slug>/` dan tidak muncul duplikat/soft-404 baru.
+- [ ] Cek performa CWV (PageSpeed Insights) untuk `/` dan satu `/game/<slug>/`: LCP image eager + `width`/`height` mencegah CLS; tidak ada regresi signifikan.

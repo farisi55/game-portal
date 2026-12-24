@@ -16,6 +16,7 @@
   --text: #edeaf7;
   --text-muted: #9a93b8;
 
+  --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
 
@@ -938,6 +939,201 @@ main {
   gap: 16px;
 }
 
+.game-info .related-section {
+  padding: 8px 0 0;
+}
+
+/* ============================================================================
+   SEO content blocks — homepage hero/about, categories, FAQ, tips
+   ============================================================================ */
+
+.home-hero {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 8px;
+}
+
+.home-hero h1 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 4vw, 40px);
+  line-height: 1.15;
+  letter-spacing: -0.4px;
+  color: var(--text);
+}
+
+.home-hero p {
+  margin: 0;
+  max-width: 760px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.home-about,
+.category-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px 24px 56px;
+}
+
+.home-about h2,
+.category-intro h2,
+.category-games h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text);
+  margin: 0 0 12px;
+}
+
+.home-about p,
+.category-intro p {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.7;
+  max-width: 900px;
+  margin: 0 0 14px;
+}
+
+.category-intro .game-seo__answer-first {
+  padding: 14px 16px;
+  border-left: 3px solid var(--cyan);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.category-nav {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 24px 8px;
+}
+
+.category-nav__title {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.category-nav__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-nav__list a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.category-nav__list a:hover,
+.category-nav__list a[aria-current="page"] {
+  border-color: var(--cyan);
+  background: var(--surface-hover);
+  color: var(--cyan);
+}
+
+.category-page {
+  padding-top: 24px;
+}
+
+.category-games {
+  margin-top: 24px;
+}
+
+.category-grid {
+  margin-top: 14px;
+}
+
+.category-back {
+  margin: 24px 0 0;
+  font-size: 14px;
+}
+
+.category-back a {
+  color: var(--cyan);
+}
+
+.category-back a:hover {
+  text-decoration: underline;
+}
+
+.game-seo__breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.game-seo__breadcrumb li + li::before {
+  content: '/';
+  color: var(--text-muted);
+  margin-right: 8px;
+}
+
+.game-info ol,
+.game-info ul {
+  color: var(--text-muted);
+}
+
+.game-tips {
+  padding-left: 20px;
+  margin: 0 0 28px;
+  max-width: 720px;
+  color: var(--text-muted);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.game-tips li {
+  margin-bottom: 6px;
+}
+
+.game-seo__category-note {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.game-faq {
+  margin-bottom: 32px;
+}
+
+.faq-list {
+  margin: 0;
+  max-width: 820px;
+}
+
+.faq-list dt {
+  margin-top: 14px;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.faq-list dd {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
 /* ============================================================================
    Reduced motion & responsive
    ============================================================================ */
@@ -972,7 +1168,11 @@ main {
   .player-bar,
   .frame-shell,
   .game-info,
-  .related-section {
+  .related-section,
+  .home-hero,
+  .home-about,
+  .category-nav,
+  .category-page {
     padding-left: 16px;
     padding-right: 16px;
   }

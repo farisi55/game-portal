@@ -7,14 +7,18 @@
 # canonical redirects:
 #
 #   /index.html, /index.htm       -> 301 /            (query dropped)
-#   /game.html?id=<id>           -> 301 /game?id={id}  (one hop)
+#   /game.html?id=<valid>        -> 301 /game/{id}/  (one hop)
 #   /game.html (no id)           -> 301 /
-#   /game?id=<id>&<extra>        -> 301 /game?id={id}  (one hop)
-#   /game?id=<valid>             -> 200 server-rendered page
-#   /game?id=<retired gm-/gp->   -> 410 Gone (noindex, links to active games)
-#   /game (no id)                -> 301 /
+#   /game?id=<valid>             -> 301 /game/{id}/  (one hop, catalog-verified)
+#   /game?id=<missing|unknown>   -> 404 (no redirect to a dead URL)
+#   /game/{id}                   -> 301 /game/{id}/ (trailing slash)
+#   /game/{id}/                  -> 200 server-rendered page
+#   /game/{retired gm-/gp-}/     -> 410 Gone (noindex, links to active games)
 #   /play (no id)                -> 301 /
-#   /play/<id>(/*)               -> 301 /game?id={id}  (one hop; slug ignored)
+#   /play/<id>(/*)               -> 301 /game/{id}/  (one hop; slug ignored)
+#   /kategori/<slug>             -> 301 /kategori/<slug>/
+#   /kategori/<unknown>/         -> 404
+#   /llms.txt                    -> 200 text/plain (Markdown discovery file)
 #
 # This file is only a fallback for a pure static deployment (plain asset
 # hosting), where no server-side catalog lookup exists. See the note below for

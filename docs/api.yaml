@@ -1,11 +1,14 @@
 # Gimboot API — OpenAPI 3.1 specification.
 # Task #019 (2026-10-09): generated from src/index.js and verified endpoint-by-
 # endpoint against the production deployment https://gimboot.com.
-# Contract source: @knowledge §5; every response shape below was observed live.
+# Task #045 (2026-12-23): canonical game URLs moved to /game/{id}/, plus
+# SSR homepage, /kategori/{slug}/ landing pages, /llms.txt, and updated
+# JSON-LD / security-header contracts.
+# Contract source: @knowledge §5.
 openapi: 3.1.0
 info:
   title: Gimboot API
-  version: 1.0.7
+  version: 1.0.8
   summary: Public read-only API and page routes of the Gimboot game portal.
   description: |
     All endpoints are public and read-only — no authentication, no cookies,
@@ -30,22 +33,43 @@ info:
       (pre-existing Worker value; edge-managed), `X-Content-Type-Options:
       nosniff`, `X-Permitted-Cross-Domain-Policies: none`,
       `Referrer-Policy: strict-origin-when-cross-origin`,
-      `Permissions-Policy`, `Cross-Origin-Resource-Policy: same-origin` on
-      HTML documents (and `cross-origin` on non-HTML assets/JSON),
-      `Cross-Origin-Opener-Policy: same-origin-allow-popups` on non-emulator
-      HTML, and strict `Cross-Origin-Opener-Policy: same-origin` +
-      `Cross-Origin-Embedder-Policy: require-corp` scoped only to `/emulator*`.
-      `X-Frame-Options: DENY` is the default; `SAMEORIGIN` is used only on
-      frameable first-party documents (`/games/*`, `/emulator/runtime(.html)`).
+      `Permissions-Policy: camera=(), microphone=(), geolocation=()`,
+      `Cross-Origin-Resource-Policy: same-origin` on HTML documents (and
+      `cross-origin` on non-HTML assets/JSON), `Cross-Origin-Opener-Policy:
+      same-origin-allow-popups` on non-emulator HTML, and strict
+      `Cross-Origin-Opener-Policy: same-origin` + `Cross-Origin-Embedder-Policy:
+      require-corp` scoped only to `/emulator*`. `X-Frame-Options: DENY` is the
+      default; `SAMEORIGIN` is used only on frameable first-party documents
+      (`/games/*`, `/emulator/runtime(.html)`). No global COEP.
       HTML responses get a per-request nonce `Content-Security-Policy` with
-      `'strict-dynamic'`, `frame-ancestors 'self'`, and exact allowlisted
-      `frame-src` (`html5.gamemonetize.co`, `play.gamepix.com`) and `img-src`
-      (`img.gamemonetize.com`, `img.gamepix.com`) hosts. Correlation headers:
-      `x-request-id` (UUID) and `CF-Ray` (Cloudflare edge).
-    - **CORS:** JSON endpoints send `Access-Control-Allow-Origin: *` plus
-      `Cross-Origin-Resource-Policy: cross-origin` (accepted policy for public
-      read-only endpoints, @knowledge §5).
-    - **Versioning:** none — additive-only changes only (@knowledge §5).
+      `script-src 'nonce-…' 'strict-dynamic' 'wasm-unsafe-eval'` (plus
+      `'unsafe-eval'` only on `/emulator*`), `script-src-elem 'nonce-…'
+      'strict-dynamic'`, `script-src-attr 'none'`, `style-src 'self'`,
+      `style-src-elem 'self'`, `style-src-attr 'none'` (emulator:
+      `'unsafe-inline'`), `worker-src 'self'`, `connect-src 'self'`,
+      `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'self'`,
+      `form-action 'self'`, `upgrade-insecure-requests` on non-loopback hosts,
+      and exact allowlisted `frame-src` (`https://html5.gamemonetize.co`,
+      `https://play.gamepix.com`) and `img-src` (`https://img.gamemonetize.com`,
+      `https://img.gamepix.com`, plus `'self'` and `data:`). Non-HTML responses
+      (`/llms.txt`, `/api/*`, assets) get the non-script policy
+      `script-src 'none'` / `script-src-elem 'none'` / `script-src-attr 'none'`.
+      The same nonce is injected into every `<script>` in the HTML body
+      (`HTMLRewriter`), so header and markup stay in sync on every request.
+      Correlation headers: `x-request-id` (UUID) and `CF-Ray` (Cloudflare edge).
+    - **CORS:** `/api/games`, `/api/search`, and `/api/health` send
+      `Access-Control-Allow-Origin: *` plus `Cross-Origin-Resource-Policy:
+      cross-origin` (accepted policy for public read-only endpoints,
+      @knowledge §5).
+    - **Canonical URLs (Task #045):** game pages are served at
+      `https://gimboot.com/game/{id}/` (catalog `id` used as the slug:
+      `local-*`, `gm-*`, `gp-*`). Categories are served at
+      `https://gimboot.com/kategori/{slug}/`. Legacy `/game?id={id}`,
+      `/game/{id}`, `/game.html`, and `/play/{id}/*` are single-hop `301`
+      sources. JSON-LD is server-rendered and escaped (`<`, `>`, `&`, U+2028,
+      U+2029); FAQPage/HowTo structured data are intentionally not emitted.
+    - **Versioning:** `info.version` tracks this spec; the API itself has no
+      URL versioning — additive-only changes only (@knowledge §5).
   license:
     name: UNLICENSED
 servers:
@@ -57,10 +81,79 @@ tags:
   - name: catalog
     description: Game catalog JSON (`/api/games`, `/api/search`).
   - name: pages
-    description: Server-rendered HTML page routes (`/share`, `/game`, legacy `/play` & `/game.html`).
+    description: Server-rendered HTML page routes (`/`, `/game/{id}/`, `/kategori/{slug}/`, `/share/{id}`, legacy `/game?id=`, `/game.html`, `/play/{id}`).
   - name: seo
-    description: Machine-readable SEO artifacts (`/sitemap.xml`).
+    description: Machine-readable SEO/AEO artifacts (`/sitemap.xml`, `/llms.txt`).
 paths:
+  /:
+    get:
+      tags: [pages]
+      summary: Server-rendered homepage — catalog grid, categories, about copy, JSON-LD
+      operationId: getHomePage
+      description: |
+        The Worker intercepts `/` and augments `index.html` with `HTMLRewriter`
+        before the response leaves the edge:
+
+        - Exactly one `<h1>` (`Gimboot — Game Online Gratis Tanpa Install`) and
+          the title `Gimboot — Main Game Online Gratis Tanpa Install di Browser`;
+          `<html lang="id">`; complete canonical/OG/Twitter tags
+          (`og:locale: id_ID`, `og:url: https://gimboot.com/`,
+          `og:image: https://gimboot.com/icon-512.png`, `twitter:card`).
+        - Unique `<meta name="description">` and a visible 150–200-word
+          “Tentang Gimboot” block in the initial SSR HTML.
+        - Server-rendered catalog grid (`#game-grid`) with ~50 games (the seven
+          first-party `local-*` titles first), each card a plain
+          `<a href="/game/{id}/">` anchor with explicit thumbnail
+          `width`/`height`, lazy loading below the fold and an eager LCP image.
+          The client-side search/filter/tabs remain as progressive enhancement.
+          No inline `style=""` or `onclick=""` attributes.
+        - Visible links to all six category landing pages.
+        - Server-rendered JSON-LD `WebSite` + `Organization` (no `sameAs`
+          unless a verified official profile exists) with a per-request CSP
+          nonce.
+      responses:
+        '200':
+          description: Server-rendered homepage HTML.
+          headers:
+            Content-Type:
+              schema:
+                type: string
+                example: text/html; charset=utf-8
+            Content-Security-Policy:
+              description: Per-request nonce policy (`'strict-dynamic'`, strict style-src, allowlisted frame/img hosts); the same nonce is injected into every script tag.
+              schema:
+                type: string
+            x-request-id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            text/html:
+              schema:
+                type: string
+              example: |
+                <html lang="id">
+                <head>
+                  <title>Gimboot — Main Game Online Gratis Tanpa Install di Browser</title>
+                  <link rel="canonical" href="https://gimboot.com/">
+                  <meta property="og:locale" content="id_ID">
+                  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite", ...}</script>
+                </head>
+                <body>
+                  <h1>Gimboot — Game Online Gratis Tanpa Install</h1>
+                  <section class="home-about">...Tentang Gimboot (164 kata)...</section>
+                  <nav class="category-nav">...6 kategori...</nav>
+                  <div id="game-grid"><a href="/game/local-kicau-mania/">...</a>...</div>
+                </body>
+                </html>
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: The `index.html` asset could not be read from the asset binding.
+          content:
+            text/html:
+              schema:
+                type: string
   /api/games:
     get:
       tags: [catalog]
@@ -81,8 +174,8 @@ paths:
 
         Note: first-party games (`local-*`) are **not** part of this feed —
         they are registered client-side in `js/config.js` and merged
-        server-side only by `/share/:id`, `/game?id={id}` and
-        `/sitemap.xml` (@knowledge §5).
+        server-side only by `/`, `/share/:id`, `/game/{id}/`,
+        `/kategori/{slug}/`, `/llms.txt`, and `/sitemap.xml` (@knowledge §5).
       parameters:
         - $ref: '#/components/parameters/Num'
         - $ref: '#/components/parameters/Page'
@@ -225,22 +318,63 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
               example:
                 error: Search failed
+  /api/health:
+    get:
+      tags: [catalog]
+      summary: Lightweight liveness check
+      operationId: getHealth
+      description: |
+        Returns immediately with no external I/O or cache lookup, so the
+        response is always fast regardless of feed availability. Sends the
+        public JSON CORS policy (`Access-Control-Allow-Origin: *`,
+        `Cross-Origin-Resource-Policy: cross-origin`) and, like every Worker
+        response, the full security-header set (CSP with `script-src 'none'`).
+      responses:
+        '200':
+          description: Health payload.
+          headers:
+            Content-Type:
+              schema:
+                type: string
+                example: application/json; charset=utf-8
+            Access-Control-Allow-Origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+            Cross-Origin-Resource-Policy:
+              schema:
+                type: string
+                example: cross-origin
+            x-request-id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                version: 1.0.6
+                timestamp: '2026-12-23T08:00:00.000Z'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /share/{id}:
     get:
       tags: [pages]
       summary: Open Graph / Twitter share page for a game
       operationId: getSharePage
       description: |
-        Stateless social-share page. Renders `og:*` and `twitter:*` meta tags
-        built from the game record (merged catalog **including** first-party
-        `local-*` games) plus a `<meta http-equiv="refresh">` that sends human
-        browsers to the canonical `/game?id={id}` URL — social scrapers
-        stop at the meta tags. All interpolated values are HTML-escaped.
+        Stateless social-share page. Renders `lang="id"`, `og:*` and
+        `twitter:*` meta tags built from the game record (merged catalog
+        **including** first-party `local-*` games) plus a
+        `<meta http-equiv="refresh">` that sends human browsers to the
+        canonical `/game/{id}/` URL — social scrapers stop at the meta tags.
+        The page is `noindex, follow` (`X-Robots-Tag`). All interpolated
+        values are HTML-escaped.
       parameters:
-        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/GameIdPath'
       responses:
         '200':
-          description: Share HTML page (also auto-redirects humans to `/game?id={id}`).
+          description: Share HTML page (also auto-redirects humans to `/game/{id}/`).
           headers:
             Content-Type:
               schema:
@@ -250,6 +384,10 @@ paths:
               schema:
                 type: string
                 example: public, max-age=86400
+            X-Robots-Tag:
+              schema:
+                type: string
+                example: noindex, follow
             x-request-id:
               $ref: '#/components/headers/XRequestId'
           content:
@@ -258,18 +396,20 @@ paths:
                 type: string
               example: |
                 <!DOCTYPE html>
-                <html lang="en">
+                <html lang="id">
                 <head>
                   <meta charset="UTF-8">
-                  <title>Play Kicau Mania on Gimboot!</title>
+                  <title>Main Kicau Mania Gratis di Gimboot</title>
+                  <meta name="robots" content="noindex, follow">
                   <meta property="og:type" content="website">
-                  <meta property="og:title" content="Play Kicau Mania Instantly!">
+                  <meta property="og:title" content="Main Kicau Mania Gratis di Gimboot">
+                  <meta property="og:url" content="https://gimboot.com/game/local-kicau-mania/">
                   <meta property="og:image" content="https://gimboot.com/games/kicau-mania/thumb.svg">
                   <meta name="twitter:card" content="summary_large_image">
-                  <meta http-equiv="refresh" content="0; url=https://gimboot.com/game?id=local-kicau-mania">
+                  <meta http-equiv="refresh" content="0; url=https://gimboot.com/game/local-kicau-mania/">
                 </head>
                 <body>
-                  <p>Loading game... <a href="...">Click here</a> if not automatically redirected.</p>
+                  <p>Memuat game... <a href="https://gimboot.com/game/local-kicau-mania/">Klik di sini</a> jika tidak dialihkan otomatis.</p>
                 </body>
                 </html>
         '302':
@@ -289,7 +429,7 @@ paths:
   /play/{id}:
     get:
       tags: [pages]
-      summary: Legacy /play URL — single-hop 301 to /game?id={id}
+      summary: Legacy /play URL — single-hop 301 to /game/{id}/
       operationId: getPlayRedirect
       description: |
         Legacy route from before Task #039. It **never renders HTML and never
@@ -297,22 +437,24 @@ paths:
         after `/play/{id}` (old slug, trailing slash, extra segments) and any
         query string are ignored.
 
-        The Worker always emits exactly one `301` to the canonical
-        `/game?id={id}` URL. Following that redirect then applies the
-        `/game` contract (200/410/404/503). `/play` and `/play/` without an
-        id are not pages either: they `301` to `/` so they can never become
-        an indexable thin shell.
+        A syntactically valid id always emits exactly one absolute `301` to
+        `https://gimboot.com/game/{id}/`; following it then applies the
+        `/game/{id}/` contract (200/404/410/503). A malformed id returns the
+        branded `404`. `/play` and `/play/` without an id are not pages either:
+        they `301` to `/` so they can never become an indexable thin shell.
       parameters:
-        - $ref: '#/components/parameters/GameId'
+        - $ref: '#/components/parameters/GameIdPath'
       responses:
         '301':
-          description: Redirect to the canonical `/game?id={id}` URL.
+          description: Redirect to the canonical `/game/{id}/` URL.
           headers:
             Location:
               schema:
                 type: string
                 format: uri
-              example: https://gimboot.com/game?id=local-kicau-mania
+              example: https://gimboot.com/game/local-kicau-mania/
+        '404':
+          $ref: '#/components/responses/NotFound'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
         '429':
@@ -320,56 +462,134 @@ paths:
   /game:
     get:
       tags: [pages]
-      summary: Canonical game player page — SSR at /game?id={id}
-      operationId: getGamePage
+      summary: Legacy /game?id={id} — catalog-verified 301 to /game/{id}/ (404 when missing/unknown)
+      operationId: getGameLegacyQuery
       description: |
-        The single canonical game URL. `id` is the only parameter ever read;
-        the canonical spelling is exactly `/game?id={id}` (no slug, no `.html`,
-        no metadata parameters).
+        Legacy query-string spelling. The Worker reads `id`, validates its
+        format, and resolves it against the merged catalog:
 
-        - **Known `id`** (first-party or merged catalog) → `200` fully
-          server-rendered via HTMLRewriter: `<title>{Game} - Main Gratis di
-          Gimboot</title>`, meta description, `og:*` / `twitter:*`, exactly
-          one absolute `<link rel="canonical">`, `<meta name="robots"
-          content="index, follow, max-image-preview:large">`, JSON-LD
-          `VideoGame`, 150–250 words of visible Indonesian “Tentang / Cara
-          Bermain / Fitur” body copy, a `Beranda > {Kategori} > {Game}`
-          breadcrumb, 4–6 related `/game?id=` links (same-category first),
-          and escaped `gimboot-play-*` transport metas for `js/player.js`.
-          The visible copy is category-aware (eight genre profiles plus a
-          default), not one shared boilerplate template.
-        - **Non-canonical spelling** (`/game/?id=`, any extra query parameter,
-          different parameter order) → `301` to `/game?id={id}` in one hop,
-          before any catalog lookup.
-        - **Missing `id`** (`/game`, `/game/`) → `301` to `/` in one hop.
-        - **Retired third-party `id`** (`gm-*` / `gp-*` absent from the merged
-          catalog) → `410 Gone` with `noindex, follow` and links to active
-          games, so retired pages leave the index without becoming soft-404s.
-        - **Unknown non-feed `id`** (catalog available) → `404`.
-        - **Catalog unavailable** and the id is not first-party → `503` with
-          `Retry-After: 3600` (temporary, avoids deindexing).
-
-        Alias: `/game.html` (and `/game.html/*`) never renders HTML — it
-        returns exactly one `301` to `/game?id={id}` (or `/` when no `id` is
-        present). There is no `/game.html → /game → /game?id=` chain.
+        - **Valid, known `id`** (first-party or active feed game) → absolute
+          `301` to `https://gimboot.com/game/{id}/` (any extra query parameter
+          is dropped in the same single hop).
+        - **Missing/empty `id`, malformed slug, or unknown slug** → the
+          branded `404` document (`lang="id"`, `X-Robots-Tag: noindex,
+          follow`, no canonical, full security headers). There is deliberately
+          no redirect to a dead URL.
+        - **Retired or catalog-unavailable** cases resolve through the
+          canonical `/game/{id}/` target after the redirect (410 / 503).
       parameters:
         - name: id
           in: query
           required: false
-          description: |
-            Game id. This is the only query parameter read; all others are
-            ignored and removed by the redirect.
+          description: Game catalog id (`local-*`, `gm-*`, `gp-*`).
           schema:
             type: string
           example: local-kicau-mania
       responses:
+        '301':
+          description: Redirect to the canonical `/game/{id}/` URL.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              example: https://gimboot.com/game/local-kicau-mania/
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /game/{id}:
+    get:
+      tags: [pages]
+      summary: Missing trailing slash — 301 to /game/{id}/
+      operationId: getGameRedirectNoSlash
+      description: |
+        `/game/{id}` (no trailing slash, or with any query string) emits one
+        absolute `301` to `https://gimboot.com/game/{id}/` before catalog
+        lookup. The target then resolves 200/404/410/503 under the canonical
+        route contract.
+      parameters:
+        - $ref: '#/components/parameters/GameIdPath'
+      responses:
+        '301':
+          description: Redirect to the trailing-slash canonical URL.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              example: https://gimboot.com/game/local-kicau-mania/
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /game/{id}/:
+    get:
+      tags: [pages]
+      summary: Canonical game player page — SSR at /game/{id}/
+      operationId: getGamePage
+      description: |
+        The single canonical game URL. `{id}` is the catalog id used as the
+        slug (`local-*`, `gm-*`, `gp-*`) — no `.html`, no query string, no
+        metadata parameters.
+
+        - **Known `id`** (first-party or merged catalog) → `200` fully
+          server-rendered via HTMLRewriter: `<title>{Game} — Main Gratis di
+          Gimboot</title>`, unique `<meta name="description">`, complete
+          `og:*` / `twitter:*` (including `og:locale: id_ID` and `og:image`
+          fallback `/icon-512.png`), exactly one absolute `<link
+          rel="canonical">` equal to `https://gimboot.com/game/{id}/`,
+          `<meta name="robots" content="index, follow,
+          max-image-preview:large">`.
+          JSON-LD `VideoGame` (name, description, genre,
+          url = canonical, image, applicationCategory, operatingSystem,
+          gamePlatform, inLanguage `id`, datePublished,
+          isAccessibleForFree, publisher Organization, and validated
+          `embedUrl`) plus `BreadcrumbList` (`Beranda > Kategori > Game`).
+          No `FAQPage` or `HowTo` JSON-LD is emitted; the visible FAQ is a
+          semantic `<dl>` instead.
+          Visible Indonesian body copy includes an answer-first paragraph
+          (40–60 words for first-party games), original description/tips,
+          tips list, category note, feature list, visible FAQ (3–4 items for
+          first-party games), semantic breadcrumb `<ol>`, and a “Game Serupa”
+          block with exactly 6 same-category-first SSR links (never
+          self-linking). Related thumbnails carry explicit `width`/`height`
+          plus `loading="lazy" decoding="async"`. First-party games use the
+          curated copy in `src/data/seo-content.js`; ten syndicated GamePix
+          titles have editorial overrides (50–100-word original summary)
+          while other feed games use category-profile fallbacks.
+          Escaped `gimboot-play-*` transport metas are preserved for
+          `js/player.js`.
+        - **Retired third-party `id`** (`gm-*` / `gp-*` absent from the merged
+          catalog) → `410 Gone` with `noindex, follow` and links to active
+          games, so retired pages leave the index without becoming soft-404s.
+        - **Unknown non-feed `id`** (catalog available) → branded `404` with
+          `noindex, follow`, no canonical.
+        - **Catalog unavailable** and the id is not first-party → `503` with
+          `Retry-After: 3600` (temporary, avoids deindexing).
+
+        Aliases: `/game.html` (and `/game.html/*`) never renders HTML — a
+        valid `id` returns one `301` to `/game/{id}/`, no id returns `301` to
+        `/`, and a malformed id returns `404`. There is no
+        `/game.html → /game → /game?id=` chain.
+      parameters:
+        - $ref: '#/components/parameters/GameIdPath'
+      responses:
         '200':
-          description: Fully server-rendered game page (SEO + visible content).
+          description: Fully server-rendered game page (SEO + visible content + JSON-LD).
           headers:
             Content-Type:
               schema:
                 type: string
                 example: text/html; charset=utf-8
+            Content-Security-Policy:
+              description: Per-request nonce policy; JSON-LD/scripts in the body carry the same nonce.
+              schema:
+                type: string
             x-request-id:
               $ref: '#/components/headers/XRequestId'
           content:
@@ -379,50 +599,43 @@ paths:
               example: |
                 <html lang="id">
                 <head>
-                  <title>Kicau Mania - Main Gratis di Gimboot</title>
+                  <title>Kicau Mania — Main Gratis di Gimboot</title>
                   <meta name="description" content="Kicau Mania adalah game arcade santai...">
-                  <link rel="canonical" href="https://gimboot.com/game?id=local-kicau-mania">
+                  <link rel="canonical" href="https://gimboot.com/game/local-kicau-mania/">
                   <meta name="robots" content="index, follow, max-image-preview:large">
-                  <meta property="og:title" content="Kicau Mania - Main Gratis di Gimboot">
-                  <meta property="og:url" content="https://gimboot.com/game?id=local-kicau-mania">
+                  <meta property="og:locale" content="id_ID">
+                  <meta property="og:title" content="Kicau Mania — Main Gratis di Gimboot">
+                  <meta property="og:url" content="https://gimboot.com/game/local-kicau-mania/">
                   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Kicau Mania", ...}</script>
+                  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList", ...}</script>
                 </head>
                 <body>
                   <h1 id="game-title">Kicau Mania</h1>
-                  <section id="game-seo-content">...Tentang Kicau Mania...</section>
-                  <a href="/game?id=local-ayo-kopdes">Ayo Kopdes</a>
+                  <section id="game-seo-content">
+                    <nav aria-label="Breadcrumb"><ol>...</ol></nav>
+                    <p class="game-seo__answer-first">...</p>
+                    <dl class="faq-list">...</dl>
+                    <section class="related-section">...6 tautan /game/{id}/...</section>
+                  </section>
                 </body>
                 </html>
         '301':
           description: |
-            Non-canonical spelling of a known game URL (trailing slash, any
-            extra query parameter, or a different parameter order) redirects
-            to `/game?id={id}` with every other parameter dropped. Missing
-            `id` (`/game`, `/game/`) redirects to `/`.
+            `/game/{id}` without a trailing slash (or `/game/{id}/?query`) redirects
+            to the canonical trailing-slash URL.
           headers:
             Location:
               schema:
                 type: string
                 format: uri
-              examples:
-                canonicalGame:
-                  value: https://gimboot.com/game?id=local-kicau-mania
-                catalog:
-                  value: https://gimboot.com/
+              example: https://gimboot.com/game/local-kicau-mania/
         '404':
-          description: |
-            Unknown non-feed id while the catalog is available. Branded HTML
-            with `X-Robots-Tag: noindex, follow`; no canonical.
-          headers:
-            X-Robots-Tag:
-              schema:
-                type: string
-                example: noindex, follow
+          $ref: '#/components/responses/NotFound'
         '410':
           description: |
             Retired third-party id (`gm-*`/`gp-*` no longer in the merged
-            catalog). Branded HTML with `noindex, follow` and links to active
-            games; no canonical.
+            catalog). Branded HTML (`lang="id"`) with `noindex, follow` and
+            links to active games; no canonical.
           headers:
             X-Robots-Tag:
               schema:
@@ -441,6 +654,150 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /kategori/{slug}/:
+    get:
+      tags: [pages]
+      summary: Server-rendered category landing page (6 editorial categories)
+      operationId: getCategoryPage
+      description: |
+        Six categories are valid: `game-indonesia`, `arcade`, `puzzle`,
+        `kartu`, `balap`, `multiplayer` (`tanpa-iklan` is not a category).
+        Each page is fully server-rendered without requiring client JS:
+
+        - `<html lang="id">`, unique `<title>`/`<meta name="description">`,
+          self-referencing absolute canonical
+          `https://gimboot.com/kategori/{slug}/`, complete
+          `og:*`/`twitter:*` tags, `<h1>`, answer-first paragraph (40–60
+          words), 300+ words of editorial intro, SSR game grid for every game
+          assigned to the category (local membership via `localIds` +
+          feed-category matches), semantic breadcrumb, and cross-navigation
+          between all six categories.
+        - JSON-LD `CollectionPage` + `ItemList` + `BreadcrumbList` with a
+          per-request CSP nonce.
+        - Category thumbnails include explicit `width`/`height`; cards below
+          the fold use `loading="lazy" decoding="async"`.
+
+        Routing: `/kategori/{slug}` (no slash) and any query string → absolute
+        `301` to `https://gimboot.com/kategori/{slug}/`. `/kategori` and
+        `/kategori/` → `301` to `/`. Unknown/malformed slugs or extra path
+        segments → branded `404` (`noindex, follow`, no canonical, full
+        security headers).
+      parameters:
+        - $ref: '#/components/parameters/CategorySlug'
+      responses:
+        '200':
+          description: Server-rendered category landing page.
+          headers:
+            Content-Type:
+              schema:
+                type: string
+                example: text/html; charset=utf-8
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=1800
+            x-request-id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            text/html:
+              schema:
+                type: string
+              example: |
+                <html lang="id">
+                <head>
+                  <title>Game Indonesia Gratis Online di Browser — Gimboot</title>
+                  <link rel="canonical" href="https://gimboot.com/kategori/game-indonesia/">
+                  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage", ...}</script>
+                  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ItemList", ...}</script>
+                  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList", ...}</script>
+                </head>
+                <body>
+                  <h1 id="category-title">Game Indonesia Gratis Tanpa Install di Gimboot</h1>
+                  <p class="game-seo__answer-first">...</p>
+                  <div class="game-grid category-grid">...SSR cards /game/{id}/...</div>
+                  <nav class="category-nav">...6 kategori...</nav>
+                </body>
+                </html>
+        '301':
+          description: |
+            Missing trailing slash (or query string) redirects to the canonical
+            category URL; `/kategori` and `/kategori/` redirect to `/`.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              examples:
+                canonicalCategory:
+                  value: https://gimboot.com/kategori/arcade/
+                catalog:
+                  value: https://gimboot.com/
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /llms.txt:
+    get:
+      tags: [seo]
+      summary: Concise Markdown discovery file for AI answer engines
+      operationId: getLlmsTxt
+      description: |
+        `text/plain; charset=utf-8` Markdown summary of the site: site
+        description, homepage link, all six category landing pages with their
+        meta descriptions, the seven first-party local games with their
+        canonical `/game/{id}/` URLs, and the sitemap link. Served through
+        `withSecurityHeaders()` so it carries the standard security headers
+        and the non-script CSP (`script-src 'none'`, `script-src-elem 'none'`,
+        `script-src-attr 'none'`) like `/api/health`, while
+        `Cross-Origin-Resource-Policy: cross-origin`. Edge-cached 30 minutes.
+      responses:
+        '200':
+          description: Markdown discovery file.
+          headers:
+            Content-Type:
+              schema:
+                type: string
+                example: text/plain; charset=utf-8
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=1800
+            Content-Security-Policy:
+              schema:
+                type: string
+                example: default-src 'self'; script-src 'none'; script-src-elem 'none'; script-src-attr 'none'; ...
+            Cross-Origin-Resource-Policy:
+              schema:
+                type: string
+                example: cross-origin
+            x-request-id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: |
+                # Gimboot
+
+                > Gimboot adalah portal game online gratis berbahasa Indonesia...
+
+                ## Halaman Utama
+                - [Gimboot — Game Online Gratis Tanpa Install](https://gimboot.com/)
+
+                ## Kategori
+                - [Game Indonesia](https://gimboot.com/kategori/game-indonesia/): ...
+
+                ## Game Lokal
+                - [Kicau Mania](https://gimboot.com/game/local-kicau-mania/): Arcade lokal Gimboot, gratis dimainkan di browser tanpa install.
+
+                ## Sitemap
+                - [Sitemap Gimboot](https://gimboot.com/sitemap.xml)
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /sitemap.xml:
     get:
       tags: [seo]
@@ -448,17 +805,19 @@ paths:
       operationId: getSitemap
       description: |
         `urlset` containing the home page (`changefreq: daily`, `priority:
-        1.0`) plus one canonical `/game?id={id}` entry per unique game
-        (`changefreq: weekly`, `priority: 0.8`) for **first-party
-        `local-*` games merged with up to `CATALOG_MAX_NUM * 2` (400) feed
-        games**. Only games with a valid `id`, `title`, and playable `url`
-        are emitted, using the same catalog window as the `/game` resolver,
-        so every published loc resolves to a `200` page. Retired `gm-*` /
-        `gp-*` ids (absent from the active feed) are explicitly excluded and
-        can never be emitted as a `410` loc. Locations are
-        always emitted as canonical `https://` URLs on `https://gimboot.com`
-        — never `/play/...`, never a `.html` URL, and never with extra query
-        parameters. IDs are deduplicated. Referenced by `robots.txt`.
+        1.0`), the six category landing pages (`/kategori/{slug}/`,
+        `changefreq: weekly`, `priority: 0.9`), and one canonical
+        `/game/{id}/` entry per unique game (`changefreq: weekly`, `priority:
+        0.8`) for **first-party `local-*` games merged with up to
+        `CATALOG_MAX_NUM * 2` (400) feed games**. Only games with a valid
+        `id`, `title`, and playable `url` are emitted, using the same catalog
+        window as the `/game/{id}/` resolver, so every published loc resolves
+        to a `200` page. Retired `gm-*` / `gp-*` ids (absent from the active
+        feed) are explicitly excluded and can never be emitted as a `410`
+        loc. Locations are always emitted as canonical `https://` URLs on
+        `https://gimboot.com` — never `/play/...`, never a `.html` URL,
+        never a `?id=` query string, and never with extra query parameters.
+        IDs are deduplicated. Referenced by `robots.txt` and `/llms.txt`.
         Edge-cached 30 minutes (`public, max-age=1800`).
       responses:
         '200':
@@ -480,7 +839,8 @@ paths:
                 <?xml version="1.0" encoding="UTF-8"?>
                 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
                 <url><loc>https://gimboot.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
-                <url><loc>https://gimboot.com/game?id=local-kicau-mania</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+                <url><loc>https://gimboot.com/kategori/game-indonesia/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+                <url><loc>https://gimboot.com/game/local-kicau-mania/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
                 </urlset>
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
@@ -541,6 +901,34 @@ components:
       schema:
         type: string
       example: local-kicau-mania
+    GameIdPath:
+      name: id
+      in: path
+      required: true
+      description: |
+        Game catalog id used as the canonical slug (`local-*`, `gm-*`,
+        `gp-*`). Same format as `GameId`.
+      schema:
+        type: string
+      example: local-kicau-mania
+    CategorySlug:
+      name: slug
+      in: path
+      required: true
+      description: |
+        One of the six editorial category slugs: `game-indonesia`, `arcade`,
+        `puzzle`, `kartu`, `balap`, `multiplayer`. `tanpa-iklan` is **not** a
+        valid category and answers `404`.
+      schema:
+        type: string
+        enum:
+          - game-indonesia
+          - arcade
+          - puzzle
+          - kartu
+          - balap
+          - multiplayer
+      example: arcade
   headers:
     AccessControlAllowOrigin:
       description: Wildcard CORS — accepted policy for public read-only JSON endpoints (@knowledge §5).
@@ -559,9 +947,26 @@ components:
         format: uuid
         example: 914c3d7f-37cf-4b02-a6b0-6ca315efb967
   schemas:
+    Health:
+      type: object
+      description: Liveness payload from `/api/health`.
+      required: [status, version, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+          example: ok
+        version:
+          type: string
+          description: Worker release version (`WORKER_VERSION` in `src/index.js`).
+          example: 1.0.6
+        timestamp:
+          type: string
+          format: date-time
+          example: '2026-12-23T08:00:00.000Z'
     Game:
       type: object
-      description: Normalized game record (external feed sources for `/api/*`; merged with `local-*` for `/share`, `/game`, `/sitemap.xml`).
+      description: Normalized game record (external feed sources for `/api/*`; merged with `local-*` for `/`, `/share`, `/game/{id}/`, `/kategori/{slug}/`, `/llms.txt`, `/sitemap.xml`).
       required: [id, title, category, url, thumb]
       properties:
         id:
@@ -645,6 +1050,33 @@ components:
           enum: [fulfilled, rejected]
           example: rejected
   responses:
+    NotFound:
+      description: |
+        Branded Indonesian `404` document (`lang="id"`, `Cache-Control:
+        no-store`, `X-Robots-Tag: noindex, follow`, no canonical tag), served
+        with the full Worker security-header set including a nonce CSP and
+        `Cross-Origin-Resource-Policy: same-origin`.
+      headers:
+        X-Robots-Tag:
+          schema:
+            type: string
+          example: noindex, follow
+        Cache-Control:
+          schema:
+            type: string
+          example: no-store
+        x-request-id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        text/html:
+          schema:
+            type: string
+          example: |
+            <!DOCTYPE html>
+            <html lang="id">
+            <head><title>Halaman Tidak Ditemukan — Gimboot</title></head>
+            <body><h1>404 — Halaman tidak ditemukan</h1><a href="/">Kembali ke Gimboot</a></body>
+            </html>
     MethodNotAllowed:
       description: Method outside `GET`/`HEAD`/`OPTIONS`.
       headers:

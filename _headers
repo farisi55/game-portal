@@ -18,7 +18,7 @@
   # The Worker replaces this fallback with a per-response nonce policy.
   Content-Security-Policy: default-src 'self'; script-src 'none'; script-src-elem 'none'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; worker-src 'self'; font-src 'self' data:; img-src 'self' data: https://img.gamemonetize.com https://img.gamepix.com; connect-src 'self'; frame-src 'self' https://html5.gamemonetize.co https://play.gamepix.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
 
-# First-party game documents are framed by /game?id={id} on the same origin.
+# First-party game documents are framed by /game/{id}/ on the same origin.
 # Assets under /games/* keep the global DENY / cross-origin defaults.
 /games/*/index.html
   X-Frame-Options: SAMEORIGIN

@@ -64,11 +64,11 @@
       '#PawzleMaze #Gimboot \u2192 ',
   };
 
-  var BASE_URL = 'https://gimboot.com/game?id=';
+  var BASE_URL = 'https://gimboot.com/game/';
 
   /**
    * Builds the share text: copy template + score + canonical deep link.
-   * The link targets /game?id={id} — the one server-rendered game page whose
+   * The link targets /game/{id}/ — the one server-rendered game page whose
    * OG meta tags carry the game name, so a social-card debugger renders the
    * correct preview. The score travels in the share text (client-side
    * state never reaches the server — see knowledge.md §7), which is why
@@ -78,7 +78,7 @@
     var canonicalId = resolveCanonicalGameId(gameId);
     var tpl = COPY[gameId] || COPY['kejar-koruptor'];
     var text = tpl.replace('{SKOR}', String(score));
-    return text + BASE_URL + encodeURIComponent(canonicalId);
+    return text + BASE_URL + encodeURIComponent(canonicalId) + '/';
   }
 
   /* ------------------------------------------------------------------

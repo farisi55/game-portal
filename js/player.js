@@ -8,15 +8,16 @@ import {
 } from './utils.js';
 import { saveRecent, toggleFavorite, isFavorite } from './state.js';
 
-// The canonical player route is /game?id={id}. The Worker resolves the
+// The canonical player route is /game/{id}/. The Worker resolves the
 // catalog and injects the game as meta tags, so this script never trusts
 // arbitrary query-string game data (title/url/thumb) or an arbitrary ?url=
-// value. Legacy /play, /game.html, and parameter-bloated /game URLs are
-// 301-redirected server-side before they reach here.
+// value. Legacy /play, /game.html, ?id=, and parameter-bloated /game URLs
+// are 301-redirected server-side before they reach here.
 const ssrGameId = readMetaContent('gimboot-play-id');
 const ssrGame = readServerGame();
+const pathGameId = readGameIdFromPath(window.location.pathname);
 const queryGameId = readGameIdFromQuery(window.location.search);
-const gameId = ssrGameId || queryGameId;
+const gameId = ssrGameId || pathGameId || queryGameId;
 
 let embedUrl = '';
 let title = 'Game';
@@ -55,7 +56,7 @@ async function init() {
         // fallback lookup must search the full catalog window.
         games = await fetchGameCatalog(CONFIG.GAMES_API_ENDPOINT, CONFIG.MAX_GAME_COUNT * 2, CONFIG.LOCAL_GAMES);
       } catch (err) {
-        console.error('Failed to resolve game for /game?id= route:', err);
+        console.error('Failed to resolve game for /game/{id}/ route:', err);
         games = CONFIG.LOCAL_GAMES;
       }
 
@@ -113,7 +114,7 @@ async function init() {
   els.iframe.title = title;
   setupFavorite();
 
-  // Lazy load: don't set iframe src until the user clicks "Play Now".
+  // Lazy load: don't set iframe src until the user clicks "Main Sekarang".
   // This keeps the page fast and avoids loading the game script before
   // the user actually wants to play.
   els.playBtn.addEventListener('click', () => {
@@ -136,6 +137,16 @@ function loadGame() {
 function readGameIdFromQuery(search) {
   try {
     return new URLSearchParams(search).get('id')?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function readGameIdFromPath(pathname) {
+  const match = /^\/game\/([^/]+)\/?$/.exec(String(pathname || ''));
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).trim() || null;
   } catch {
     return null;
   }
@@ -197,16 +208,16 @@ function showPlayerError() {
 
   const titleElement = document.createElement('p');
   titleElement.className = 'status-title';
-  titleElement.textContent = 'This game link looks invalid';
+  titleElement.textContent = 'Tautan game ini tidak valid';
 
   const subtitleElement = document.createElement('p');
   subtitleElement.className = 'status-subtitle';
-  subtitleElement.textContent = 'Head back to the catalog and pick a game to play.';
+  subtitleElement.textContent = 'Kembali ke katalog dan pilih game untuk dimainkan.';
 
   const backLink = document.createElement('a');
   backLink.className = 'btn btn--primary';
   backLink.href = '/';
-  backLink.textContent = 'Back to Catalog';
+  backLink.textContent = 'Kembali ke Katalog';
 
   els.playerStatus.append(titleElement, subtitleElement, backLink);
   els.frameWrap.hidden = true;
@@ -240,14 +251,14 @@ function togglePageFavorite() {
   });
 
   updateFavoriteButton(added);
-  flashShareFeedback(added ? 'Added to favorites!' : 'Removed from favorites');
+  flashShareFeedback(added ? 'Ditambahkan ke favorit!' : 'Dihapus dari favorit');
 }
 
 function updateFavoriteButton(favorited) {
   els.favoriteBtn.classList.toggle('player-favorite--active', favorited);
   els.favoriteBtn.setAttribute('aria-pressed', String(favorited));
-  const label = favorited ? 'Favorited' : 'Favorite';
-  const ariaLabel = favorited ? 'Remove from favorites' : 'Add to favorites';
+  const label = favorited ? 'Tersimpan' : 'Favorit';
+  const ariaLabel = favorited ? 'Hapus dari favorit' : 'Tambahkan ke favorit';
   els.favoriteLabel.textContent = label;
   els.favoriteBtn.setAttribute('aria-label', ariaLabel);
   els.favoriteBtn.title = ariaLabel;
@@ -283,7 +294,7 @@ async function toggleFullscreen() {
 
 function updateFullscreenLabel() {
   const isFullscreen = Boolean(document.fullscreenElement);
-  els.fullscreenBtn.textContent = isFullscreen ? '\u2921 Exit Full Screen' : '\u2922 Full Screen';
+  els.fullscreenBtn.textContent = isFullscreen ? '\u2921 Keluar Layar Penuh' : '\u2922 Layar Penuh';
 }
 
 async function shareGame() {
@@ -296,7 +307,7 @@ async function shareGame() {
     try {
       await navigator.share({
         title: `${title} — Gimboot`,
-        text: `Play ${title} on Gimboot`,
+        text: `Main ${title} gratis di Gimboot`,
         url: shareUrl,
       });
     } catch {
@@ -307,9 +318,9 @@ async function shareGame() {
 
   try {
     await navigator.clipboard.writeText(shareUrl);
-    flashShareFeedback('Link copied!');
+    flashShareFeedback('Tautan disalin!');
   } catch {
-    flashShareFeedback('Copy the link from your address bar');
+    flashShareFeedback('Salin tautan dari kolom alamat');
   }
 }
 
@@ -322,6 +333,13 @@ function flashShareFeedback(message) {
 }
 
 async function loadRelatedGames() {
+  // The Worker server-renders up to six related links into #related-grid.
+  // Never replace that SSR block with a smaller/shuffled client list.
+  if (els.related && els.related.children.length > 0) {
+    if (els.relatedStatus) els.relatedStatus.hidden = true;
+    return;
+  }
+
   let games = readSessionGames(CONFIG.SESSION_CACHE_KEY);
 
   if (!games) {
@@ -330,7 +348,7 @@ async function loadRelatedGames() {
     } catch (err) {
       console.error('Failed to load related games:', err);
       els.relatedStatus.hidden = false;
-      els.relatedStatus.textContent = "Couldn't load related games.";
+      els.relatedStatus.textContent = 'Gagal memuat game terkait.';
       return;
     }
   }
@@ -341,7 +359,7 @@ async function loadRelatedGames() {
 
   if (related.length === 0) {
     els.relatedStatus.hidden = false;
-    els.relatedStatus.textContent = 'No related games in this category yet.';
+    els.relatedStatus.textContent = 'Belum ada game terkait di kategori ini.';
     return;
   }
 
@@ -352,8 +370,7 @@ async function loadRelatedGames() {
 function createRelatedCardElement(relatedGame) {
   const link = document.createElement('a');
   // Related games are internal links: always target the canonical
-  // /game?id={id} form so crawlers never discover /play or parameter-bloated
-  // duplicates.
+  // /game/{id}/ form so crawlers never discover /play or duplicate spellings.
   link.href = buildPlayUrl(relatedGame);
   link.className = 'game-card game-card--compact';
 
@@ -364,11 +381,12 @@ function createRelatedCardElement(relatedGame) {
   image.src = safeImageUrl(relatedGame.thumb, CONFIG.ALLOWED_IMAGE_HOSTS);
   image.alt = `Main Game ${String(relatedGame.title ?? '')} Gratis Tanpa Install`;
   image.loading = 'lazy';
+  image.decoding = 'async';
   image.width = 512;
   image.height = 384;
   const playLabel = document.createElement('span');
   playLabel.className = 'game-card__play';
-  playLabel.textContent = '\u25b6 Play';
+  playLabel.textContent = '\u25b6 Main';
   thumbWrap.append(image, playLabel);
 
   const body = document.createElement('div');
