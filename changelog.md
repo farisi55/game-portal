@@ -1,7 +1,7 @@
 ---
 project: Gimboot
-knowledge_version: 1.6.30
-changelog_version: 1.0.52
+knowledge_version: 1.6.31
+changelog_version: 1.0.53
 created: 2026-08-28
 status: in_progress
 milestone: 1 of 1
@@ -45,7 +45,7 @@ simple_mode: false
 > `prd.md` diperbarui ke v1.6.0 (§3.1, §3.2, §4.1, §4.2, §5 baru, §8, §9, §10), lalu v1.6.1 setelah poin 9 dikonfirmasi final; `knowledge.md` ke v1.6.0 lalu v1.6.1 (§2, §3, §7, §9).
 
 ## [NEXT TASKS]
-(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache), Task #044 (2026-12-20, perbaikan peringatan sandbox iframe + validasi query URL game lokal), dan Task #045 (2026-12-23, implementasi SEO & AI Search/AEO — URL `/game/{id}/`, home SSR, 6 kategori, konten game, `/llms.txt`, sitemap) dieksekusi & pindah ke [COMPLETED])
+(none — roadmap asli 26 task selesai; Task #027 (2026-10-13, permintaan developer), Task #028 (2026-10-14, rework Solitaire + `npm run dev`), Task #029 (2026-10-14, badge "No Ads" + tab "No Ads Game"), Task #030 (2026-10-15, fix wrangler dev), Task #031 (2026-10-17, integrasi + rename Moba DOTA), Task #032 (2026-11-12, fix GSC indexing/canonical), Task #033 (2026-11-16, GSC remediation v2), Task #034 (2026-11-16, integrasi + sinkronisasi Pawzle Maze), Task #035 (2026-11-16, integrasi awal ViralShare Pawzle Maze), Task #036 (2026-11-16, tombol share permanen pada dialog rekor Pawzle Maze), Task #037 (2026-11-17, sinkronisasi update touch/animasi dari repo Pawzle Maze), Task #038 (2026-11-17, sinkronisasi maze satu jalur unik Pawzle Maze), Task #039 (2026-12-01, GSC remediation v3 — canonical `/game?id={id}`), Task #040 (2026-12-03, GSC duplicate canonical — SSR unik per game + sitemap aktif), Task #041 (2026-12-07, audit crawl/indexing — redirect tanpa id, SSR 150–250 kata, sitemap/robots), dan Task #042 (2026-12-18, security hardening sisi kode — header/CSP allowlist, hardening feed & iframe, 404 jalur sensitif), dan Task #043 (2026-12-20, tindak lanjut Temuan #4 — `X-Permitted-Cross-Domain-Policies: none` + audit COOP/kapitalisasi/cache), Task #044 (2026-12-20, perbaikan peringatan sandbox iframe + validasi query URL game lokal), Task #045 (2026-12-23, implementasi SEO & AI Search/AEO — URL `/game/{id}/`, home SSR, 6 kategori, konten game, `/llms.txt`, sitemap), dan Task #046 (2026-12-24, ad-hoc homepage: section kategori ke bahasa Inggris & dipindah ke bawah grid) dieksekusi & pindah ke [COMPLETED])
 
 
 ## [IN PROGRESS]
@@ -54,6 +54,28 @@ simple_mode: false
 
 ## [COMPLETED]
 > **Catatan format:** empat entri retroaktif di bawah ini BUKAN task yang dieksekusi lewat proses changelog/gate P04 ini — proses itu baru mulai berlaku sejak Task #001. Entri-entri ini disusun 2026-08-30 dari kondisi kode saat diaudit (2026-08-28) untuk mencatat bahwa produk sudah live sebelum changelog ini ada, sebagaimana disebut `knowledge.md` §1 ("Phase 1 & Phase 3 ... selesai"). Karena itu, tidak ada field "Files to create/modify", "Acceptance criteria" bercentang, atau "Dependencies" seperti task lain — tidak ada catatan asli semacam itu untuk pekerjaan ini, dan menuliskannya di sini akan memberi kesan presisi yang tidak benar-benar ada.
+
+### Task #046 — Ad-hoc: Kategori Game Homepage ke Bahasa Inggris & Dipindah ke Bawah Grid ✅
+- **Completed:** 2026-12-24
+- **Phase:** Ad-hoc (permintaan developer via screenshot UI: *"fix : ubah dalam bahasa inggris dan kategory game pindahkan saja kebawah sudah ada menu diatas, agar tidak double"* — di luar urutan P04; tindak lanjut Task #045)
+- **Status:** OK
+- **Branch:** `dev` (perubahan belum di-commit/push; deploy manual oleh developer)
+- **Context:** Section kategori homepage (`index.html`) sebelumnya tampil tepat di bawah hero dan di atas grid, padahal tab-bar atas sudah punya menu/filter genre; label, heading, dan link-nya juga berbahasa Indonesia. Developer meminta section tersebut diubah ke bahasa Inggris dan dipindahkan ke bawah katalog agar tidak dobel. Perubahan murni markup homepage + test + docs; tidak menyentuh Worker, CSP/security header, JSON-LD, atau halaman `/kategori/{slug}/`.
+- **Files modified:**
+  - `index.html` — `<nav class="category-nav">` dipindah dari setelah `.home-hero` ke setelah `.load-more-wrap` (di bawah grid/katalog, sebelum `.home-about`); copy Inggris: `aria-label="Game categories"`, `<h2 class="category-nav__title">Game Categories</h2>`, 6 link tetap `/kategori/{slug}/` dengan label `Indonesian Games`, `Arcade`, `Puzzle`, `Card Games`, `Racing`, `Multiplayer`. Tanpa `style=`/`onclick=`; heading tetap `<h2>` (satu-satunya `<h1>` tetap hero).
+  - `src/seo.test.js` — test baru homepage: memastikan `category-nav` ada setelah `game-grid`/`load-more-wrap` dan sebelum `home-about`, copy Inggris dipakai (tidak ada `Kategori Game`/`Game Indonesia`/`Kartu`/`Balap`), 6 href kategori tetap ada, dan tidak ada `category-nav` di atas grid.
+  - `knowledge.md` — v1.6.30 → **v1.6.31**: history line Task #046, §1 status, §3 file tree `index.html`, data flow, catatan implementasi, §4 testing/regression guard.
+  - `changelog.md` — entri ini (bump 1.0.52 → **1.0.53**, `knowledge_version` sinkron 1.6.31).
+- **Acceptance criteria:**
+  - [x] Section kategori homepage berbahasa Inggris (`Game Categories` + label Inggris) dan 6 tautan `/kategori/{slug}/` tetap utuh.
+  - [x] Section kategori berada di bawah grid/katalog (setelah `load-more-wrap`, sebelum “Tentang Gimboot”); tidak ada section kategori di atas grid sehingga tidak dobel dengan menu genre tab-bar.
+  - [x] Guardrail SEO/AEO & keamanan utuh: satu `<h1>`, tanpa `style=`/`onclick=`, JSON-LD tetap 2 objek (`WebSite` + `Organization`), nonce CSP sinkron, header keamanan tidak berubah, guardrail iframe Task #044 tidak disentuh.
+  - [x] `npm test -- --reporter=dot` → **282 tes lulus (7 file)**; `npm run lint` → **0 error/0 warning**; `node --check e2e/full-flow.test.js` OK.
+- **Decisions made:**
+  - [UI] **D1 — terjemahkan seluruh copy section homepage** (`aria-label`, heading, 6 label link) ke bahasa Inggris, bukan hanya heading; halaman kategori `/kategori/{slug}/` dan navigasi silangnya tetap berbahasa Indonesia karena seluruh halaman tersebut `lang="id"` dan konten editorialnya Indonesia.
+  - [UI] **D2 — posisi setelah `load-more-wrap`** (tepat di bawah katalog game, sebelum “Tentang Gimboot”): cukup “ke bawah” untuk tidak dobel dengan menu atas, tetap terjangkau sebelum blok editorial panjang.
+  - [ARCH] **D3 — tidak mengubah `buildCategoryNavHtml()`** di `src/seo-pages.js`: fungsi itu dipakai navigasi silang halaman kategori (tetap Indonesia); homepage memakai markup statis di `index.html`.
+- **Knowledge drift:** `knowledge.md` v1.6.30 → **v1.6.31**; `changelog.md` v1.0.52 → **v1.0.53**; `prd.md`/`README.md`/`docs/api.yaml`/`docs/manual-qa-checklist.md` tidak diubah karena tidak memuat copy/posisi section kategori homepage.
 
 ### Task #045 — Implementasi SEO & AI Search (AEO) ✅
 - **Completed:** 2026-12-23

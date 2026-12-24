@@ -218,6 +218,51 @@ describe('Homepage SSR (/): SEO, AEO, structured data, and security', () => {
     expect(aboutWords).toBeLessThanOrEqual(200);
   });
 
+  it('renders the homepage category nav in English below the catalog grid (not duplicated above it)', async () => {
+    const res = await fetchPath('/');
+    const body = await res.text();
+
+    const gridIndex = body.indexOf('<div class="game-grid" id="game-grid">');
+    const loadMoreIndex = body.indexOf('<div class="load-more-wrap" id="load-more-wrap"');
+    const categoryIndex = body.indexOf('<nav class="category-nav"');
+    const aboutIndex = body.indexOf('<section class="home-about"');
+
+    expect(gridIndex).toBeGreaterThan(-1);
+    expect(loadMoreIndex).toBeGreaterThan(gridIndex);
+    expect(categoryIndex).toBeGreaterThan(loadMoreIndex);
+    expect(aboutIndex).toBeGreaterThan(categoryIndex);
+
+    const navMatch = body.match(
+      /<nav class="category-nav" aria-label="Game categories">[\s\S]*?<\/nav>/
+    );
+    expect(navMatch).toBeTruthy();
+    const nav = navMatch[0];
+    expect(nav).toContain(
+      '<h2 class="category-nav__title">Game Categories</h2>'
+    );
+    expect(nav).not.toContain('Kategori Game');
+    expect(nav).not.toContain('Game Indonesia<');
+    expect(nav).not.toContain('Kartu<');
+    expect(nav).not.toContain('Balap<');
+    for (const label of [
+      'Indonesian Games',
+      'Arcade',
+      'Puzzle',
+      'Card Games',
+      'Racing',
+      'Multiplayer',
+    ]) {
+      expect(nav).toContain(`>${label}</a>`);
+    }
+    for (const slug of CATEGORY_SLUGS) {
+      expect(nav).toContain(`href="/kategori/${slug}/"`);
+    }
+
+    // The tab-bar genre menu is the only category navigation above the grid.
+    const aboveGrid = body.slice(0, gridIndex);
+    expect(aboveGrid).not.toContain('class="category-nav"');
+  });
+
   it('server-renders the catalog grid with the 7 local games first, semantic anchors, and no inline style/event handlers', async () => {
     const res = await fetchPath('/');
     const body = await res.text();
